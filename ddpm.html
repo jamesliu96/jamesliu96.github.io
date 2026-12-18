@@ -1,0 +1,2307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebGPU Compute Shader — Real-Time 2D Diffusion Model (DDPM)</title>
+    <style>
+      :root {
+        --bg-primary: #07090e;
+        --bg-panel: rgba(13, 17, 26, 0.88);
+        --bg-card: rgba(20, 26, 40, 0.72);
+        --border-subtle: rgba(110, 145, 215, 0.18);
+        --border-bright: rgba(110, 185, 255, 0.42);
+        --text-main: #e6edf7;
+        --text-dim: #8b9bb4;
+        --accent-cyan: #38bdf8;
+        --accent-indigo: #818cf8;
+        --accent-emerald: #34d399;
+        --accent-amber: #fbbf24;
+        --accent-rose: #fb7185;
+        --font-sans:
+          ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+          sans-serif;
+        --font-mono:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-primary);
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      #app {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: row;
+      }
+
+      #canvas-container {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 50%, #0d1322 0%, #06080d 100%);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      #hud-top {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .hud-pill {
+        background: var(--bg-panel);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.45;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+
+      .hud-pill .label {
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 9.5px;
+        display: block;
+      }
+
+      .hud-pill .val {
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+
+      .val.cyan {
+        color: var(--accent-cyan);
+      }
+      .val.emerald {
+        color: var(--accent-emerald);
+      }
+      .val.amber {
+        color: var(--accent-amber);
+      }
+      .val.indigo {
+        color: var(--accent-indigo);
+      }
+
+      #hud-bottom {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+        z-index: 10;
+        max-width: calc(100% - 370px);
+      }
+
+      .arch-card {
+        background: var(--bg-panel);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-dim);
+        line-height: 1.5;
+      }
+
+      .arch-card strong {
+        color: var(--accent-cyan);
+        font-weight: 600;
+      }
+
+      .legend-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+        font-size: 10.5px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      #draw-hint {
+        position: absolute;
+        top: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(56, 189, 248, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        color: #bae6fd;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        z-index: 12;
+        backdrop-filter: blur(8px);
+      }
+
+      #draw-hint.visible {
+        opacity: 1;
+      }
+
+      #sidebar {
+        width: 340px;
+        height: 100%;
+        background: var(--bg-panel);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-left: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        z-index: 20;
+        padding: 16px;
+        gap: 14px;
+      }
+
+      #sidebar::-webkit-scrollbar {
+        width: 5px;
+      }
+      #sidebar::-webkit-scrollbar-thumb {
+        background: rgba(139, 155, 180, 0.25);
+        border-radius: 4px;
+      }
+
+      .header-box {
+        border-bottom: 1px solid var(--border-subtle);
+        padding-bottom: 12px;
+      }
+
+      .header-title {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .badge-gpu {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(52, 211, 153, 0.14);
+        color: var(--accent-emerald);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+      }
+
+      .header-sub {
+        font-size: 11.5px;
+        color: var(--text-dim);
+        margin-top: 4px;
+        line-height: 1.4;
+      }
+
+      .section {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .section-title {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      button {
+        font-family: var(--font-sans);
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--text-main);
+        background: rgba(30, 41, 59, 0.75);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 8px 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        text-align: center;
+      }
+
+      button:hover {
+        background: rgba(51, 65, 85, 0.9);
+        border-color: var(--border-bright);
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      button.active {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: var(--accent-cyan);
+        color: #e0f2fe;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+      }
+
+      .action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+
+      button.primary {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(129, 140, 248, 0.28));
+        border-color: rgba(56, 189, 248, 0.55);
+        font-weight: 600;
+      }
+
+      button.primary:hover {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.4), rgba(129, 140, 248, 0.4));
+      }
+
+      button.danger {
+        border-color: rgba(251, 113, 133, 0.35);
+        color: #fecdd3;
+      }
+
+      button.danger:hover {
+        background: rgba(251, 113, 133, 0.18);
+        border-color: var(--accent-rose);
+      }
+
+      .control-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .control-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+      }
+
+      .control-header span:last-child {
+        font-family: var(--font-mono);
+        color: var(--accent-cyan);
+        font-size: 11px;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 5px;
+        background: rgba(15, 23, 42, 0.9);
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        outline: none;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent-cyan);
+        cursor: pointer;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+        border: 2px solid #0f172a;
+      }
+
+      .toggle-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11.5px;
+        padding: 2px 0;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 20px;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider-toggle {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: rgba(15, 23, 42, 0.9);
+        border: 1px solid var(--border-subtle);
+        transition: 0.2s;
+        border-radius: 999px;
+      }
+
+      .slider-toggle:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 2px;
+        bottom: 2px;
+        background-color: var(--text-dim);
+        transition: 0.2s;
+        border-radius: 50%;
+      }
+
+      input:checked + .slider-toggle {
+        background-color: rgba(56, 189, 248, 0.28);
+        border-color: var(--accent-cyan);
+      }
+
+      input:checked + .slider-toggle:before {
+        transform: translateX(16px);
+        background-color: var(--accent-cyan);
+      }
+
+      #loss-canvas {
+        width: 100%;
+        height: 54px;
+        background: rgba(7, 10, 18, 0.8);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        display: block;
+      }
+
+      #fallback-banner {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 9, 14, 0.96);
+        z-index: 999;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .fallback-card {
+        max-width: 540px;
+        background: #111827;
+        border: 1px solid rgba(251, 113, 133, 0.5);
+        border-radius: 16px;
+        padding: 28px;
+        text-align: left;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      }
+
+      .fallback-card h2 {
+        color: var(--accent-rose);
+        font-size: 18px;
+        margin-bottom: 10px;
+      }
+
+      .fallback-card p {
+        color: var(--text-dim);
+        font-size: 13.5px;
+        line-height: 1.6;
+        margin-bottom: 12px;
+      }
+
+      .fallback-card code {
+        display: block;
+        background: #07090e;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--accent-amber);
+        border: 1px solid var(--border-subtle);
+      }
+
+      @media (max-width: 820px) {
+        #app {
+          flex-direction: column;
+        }
+        #canvas-container {
+          height: 56vh;
+        }
+        #sidebar {
+          width: 100%;
+          height: 44vh;
+          border-left: none;
+          border-top: 1px solid var(--border-subtle);
+        }
+        #hud-bottom {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Graceful WebGPU Unsupported Fallback -->
+    <div id="fallback-banner">
+      <div class="fallback-card">
+        <h2>WebGPU Compute API Unavailable</h2>
+        <p id="fallback-reason">
+          This application runs a genuine Denoising Diffusion Probabilistic Model (DDPM) MLP neural
+          network and Adam optimizer directly inside WebGPU WGSL Compute Shaders, which requires a
+          WebGPU-enabled browser and GPU adapter.
+        </p>
+        <p>
+          Please open this page in a modern desktop/mobile browser with WebGPU enabled (Chrome 113+,
+          Edge 113+, Safari 18+, or Firefox Nightly with <code>dom.webgpu.enabled</code>).
+        </p>
+        <code id="fallback-detail">navigator.gpu === undefined</code>
+      </div>
+    </div>
+
+    <div id="app">
+      <!-- Main WebGPU Visualization Viewport -->
+      <div id="canvas-container">
+        <canvas id="gpu-canvas"></canvas>
+
+        <div id="draw-hint">Click & drag on the canvas to paint target distribution density</div>
+
+        <!-- Top-Left Real-Time Telemetry HUD -->
+        <div id="hud-top">
+          <div class="hud-pill">
+            <span class="label">Diffusion Time t / T</span>
+            <span class="val cyan" id="hud-timestep">1.000 (100/100)</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">Signal Rate &alpha;&#772;<sub>t</sub></span>
+            <span class="val indigo" id="hud-alpha">0.0001</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">DSM Train Loss (MSE)</span>
+            <span class="val emerald" id="hud-loss">0.0000</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">Train Steps / FPS</span>
+            <span class="val amber" id="hud-perf">0 | 60 FPS</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">Active Particles</span>
+            <span class="val" id="hud-particles">16,384</span>
+          </div>
+        </div>
+
+        <!-- Bottom-Left Shader & Model Architecture Telemetry -->
+        <div id="hud-bottom">
+          <div class="arch-card">
+            <div>
+              <strong>WGSL Neural Net:</strong> &gamma;(x, y, t) &isin; &#8477;<sup>32</sup>
+              (Fourier + Sinusoidal Time) &rarr; Linear(32&rarr;64, SiLU) &rarr; Linear(64&rarr;64,
+              SiLU) &rarr; Linear(64&rarr;2) &rarr; &epsilon;<sub>&theta;</sub>(x<sub>t</sub>, t)
+            </div>
+            <div>
+              <strong>Compute Pipelines:</strong> [1] <code>train_step</code> (Batch=256 DSM + Adam
+              GPU backprop) &bull; [2] <code>denoise_step</code> (Reverse SDE / DDIM) &bull; [3]
+              <code>vector_field</code> (28&times;28 Score Grid)
+            </div>
+            <div class="legend-row">
+              <div class="legend-item">
+                <span class="dot" style="background: #38bdf8; box-shadow: 0 0 6px #38bdf8"></span>
+                Generated Particles x<sub>t</sub>
+              </div>
+              <div class="legend-item">
+                <span class="dot" style="background: #fbbf24"></span> Score Field
+                &minus;&epsilon;<sub>&theta;</sub>(x<sub>t</sub>, t)
+              </div>
+              <div class="legend-item">
+                <span class="dot" style="background: rgba(52, 211, 153, 0.75)"></span> Target Data
+                Manifold p<sub>data</sub>(x<sub>0</sub>)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Control Panel -->
+      <aside id="sidebar">
+        <div class="header-box">
+          <div class="header-title">
+            <span>WebGPU 2D Diffusion</span>
+            <span class="badge-gpu" id="gpu-adapter-badge">WGSL COMPUTE</span>
+          </div>
+          <p class="header-sub">
+            Real-time GPU-trained Denoising Score Matching &amp; reverse SDE particle synthesis.
+          </p>
+        </div>
+
+        <!-- 1. Target Distribution Selector -->
+        <div class="section">
+          <div class="section-title">
+            <span>Target Manifold p<sub>data</sub>(x<sub>0</sub>)</span>
+            <span id="train-status-badge" style="color: var(--accent-emerald)">TRAINING</span>
+          </div>
+          <div class="preset-grid" id="preset-buttons">
+            <button data-preset="spiral" class="active">Spiral</button>
+            <button data-preset="moons">Two Moons</button>
+            <button data-preset="gaussians">8-Gaussians</button>
+            <button data-preset="rings">Rings</button>
+            <button data-preset="swiss">Swiss Roll</button>
+            <button data-preset="draw">Custom Draw</button>
+          </div>
+          <div id="draw-tools" style="display: none; gap: 6px; margin-top: 2px">
+            <button id="btn-clear-draw" style="flex: 1" class="danger">Clear Drawing</button>
+            <button id="btn-brush-size" style="flex: 1">Brush: Medium</button>
+          </div>
+        </div>
+
+        <!-- 2. Diffusion Sampling & Training Actions -->
+        <div class="section">
+          <div class="section-title">
+            <span>Diffusion Inference &amp; Training</span>
+            <span id="mode-label" style="color: var(--accent-cyan)">IDLE</span>
+          </div>
+          <div class="action-grid">
+            <button id="btn-sample" class="primary">&#9654; Sample (t: 1&rarr;0)</button>
+            <button id="btn-diffuse">&#8635; Diffuse (t: 0&rarr;1)</button>
+            <button id="btn-pause">&#10074;&#10074; Pause / Step</button>
+            <button id="btn-retrain" class="danger">&#9889; Reset Weights</button>
+          </div>
+          <div class="control-row" style="margin-top: 4px">
+            <div class="control-header">
+              <span>Timestep Scrubber (t)</span>
+              <span id="val-t-scrub">1.000</span>
+            </div>
+            <input type="range" id="slider-t" min="0" max="1" step="0.002" value="1" />
+          </div>
+        </div>
+
+        <!-- 3. Hyperparameters & Physics Controls -->
+        <div class="section">
+          <div class="section-title">
+            <span>SDE / Model Parameters</span>
+          </div>
+
+          <div class="control-row">
+            <div class="control-header">
+              <span>Sampling Steps (T)</span>
+              <span id="val-steps">100</span>
+            </div>
+            <input type="range" id="slider-steps" min="20" max="200" step="5" value="100" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-header">
+              <span>Score Guidance / Sharpness</span>
+              <span id="val-guidance">1.00x</span>
+            </div>
+            <input type="range" id="slider-guidance" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-header">
+              <span>Langevin Stochasticity (&eta;)</span>
+              <span id="val-eta">0.85</span>
+            </div>
+            <input type="range" id="slider-eta" min="0.0" max="1.2" step="0.05" value="0.85" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-header">
+              <span>Active Particles</span>
+              <span id="val-particles">16,384</span>
+            </div>
+            <input
+              type="range"
+              id="slider-particles"
+              min="4096"
+              max="32768"
+              step="4096"
+              value="16384"
+            />
+          </div>
+        </div>
+
+        <!-- 4. Visualization Overlays & Loss Curve -->
+        <div class="section">
+          <div class="section-title">
+            <span>Visualization &amp; Loss Telemetry</span>
+          </div>
+
+          <div class="toggle-row">
+            <span>Live Score Vector Field &nabla;<sub>x</sub> log p<sub>t</sub>(x)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-vectors" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <span>Target Manifold Ghost Overlay</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-target" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <span>Continuous GPU Training</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-train" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <canvas id="loss-canvas" width="290" height="54"></canvas>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module">
+      /**
+       * ============================================================================
+       * WebGPU Real-Time 2D Denoising Diffusion Probabilistic Model (DDPM)
+       * ----------------------------------------------------------------------------
+       * Architecture Overview:
+       * 1. MLP Topology (evaluated & trained 100% on GPU in WGSL Compute Shaders):
+       *    - Input encoding: 32-dim Fourier positional features + sinusoidal time
+       *      embeddings of (x, y, t).
+       *    - Hidden Layer 1: Linear(32 -> 64) + SiLU activation
+       *    - Hidden Layer 2: Linear(64 -> 64) + SiLU activation
+       *    - Output Layer:   Linear(64 -> 2) -> predicted noise eps_theta(x_t, t)
+       *    - Total learnable parameters:
+       *      W1 (32*64=2048) + b1 (64) + W2 (64*64=4096) + b2 (64) + W3 (64*2=128) + b3 (2)
+       *      = 6,402 float32 parameters, each equipped with Adam m, v moments.
+       *
+       * 2. Compute Pipelines:
+       *    - `train_step`: Workgroup of 256 threads computes forward pass, DSM MSE
+       *      loss ||eps_theta(sqrt(alpha_bar)*x0 + sqrt(1-alpha_bar)*eps, t) - eps||^2,
+       *      exact analytical backpropagation via parallel tree reduction in workgroup
+       *      shared memory, and Adam optimizer updates in a single dispatch.
+       *    - `denoise_step`: Updates up to 32,768 particles in parallel along the
+       *      reverse diffusion SDE / DDIM trajectory (or forward noising process).
+       *    - `vector_field`: Evaluates the score vector field -eps_theta(x, t) across
+       *      a 28x28 spatial grid for real-time gradient field visualization.
+       *
+       * 3. Render Pipelines (Zero CPU readback):
+       *    - Target manifold ghost points (instanced soft dots)
+       *    - Score vector field arrows (instanced oriented segments)
+       *    - Diffusion particles (up to 32,768 additive-blended glow sprites colored
+       *      by velocity magnitude & diffusion timestep t)
+       * ============================================================================
+       */
+
+      // --------------------------------------------------------------------------
+      // 1. Constants & Neural Network Layout
+      // --------------------------------------------------------------------------
+      const MAX_PARTICLES = 32768;
+      const TARGET_POOL_SIZE = 4096;
+      const GRID_DIM = 28; // 28x28 = 784 vector field arrows
+      const GRID_COUNT = GRID_DIM * GRID_DIM;
+
+      // MLP Layer Dimensions
+      const IN_DIM = 32;
+      const H1_DIM = 64;
+      const H2_DIM = 64;
+      const OUT_DIM = 2;
+
+      // Parameter offsets inside flat float32 weight/grad/m/v buffers
+      const OFF_W1 = 0; // 32 * 64 = 2048
+      const OFF_B1 = OFF_W1 + IN_DIM * H1_DIM; // 2048 (+64)
+      const OFF_W2 = OFF_B1 + H1_DIM; // 2112 (+4096)
+      const OFF_B2 = OFF_W2 + H1_DIM * H2_DIM; // 6208 (+64)
+      const OFF_W3 = OFF_B2 + H2_DIM; // 6272 (+128)
+      const OFF_B3 = OFF_W3 + H2_DIM * OUT_DIM; // 6400 (+2)
+      const TOTAL_PARAMS = OFF_B3 + OUT_DIM; // 6402
+
+      // --------------------------------------------------------------------------
+      // 2. Application State
+      // --------------------------------------------------------------------------
+      const state = {
+        preset: "spiral",
+        t: 1.0, // Normalized diffusion time t in [0, 1] (1 = pure noise, 0 = clean data)
+        mode: "idle", // 'idle' | 'sampling' | 'diffusing'
+        paused: false,
+        numSteps: 100,
+        guidance: 1.0,
+        eta: 0.85,
+        particleCount: 16384,
+        showVectors: true,
+        showTarget: true,
+        isTraining: true,
+        trainSteps: 0,
+        currentLoss: 1.0,
+        lossHistory: [],
+        brushRadius: 0.09,
+        brushLabelIdx: 1,
+        isDrawing: false,
+        customPoints: [],
+        aspect: 1.0,
+        frameCounter: 0,
+        lastFpsTime: performance.now(),
+        fps: 60,
+      };
+
+      // --------------------------------------------------------------------------
+      // 3. Target 2D Manifold Samplers (Normalized to [-0.85, 0.85]^2)
+      // --------------------------------------------------------------------------
+      function generateTargetData(preset, count = TARGET_POOL_SIZE) {
+        const data = new Float32Array(count * 2);
+
+        if (preset === "draw" && state.customPoints.length > 0) {
+          const pts = state.customPoints;
+          for (let i = 0; i < count; i++) {
+            const base = pts[i % pts.length];
+            const jitterAngle = Math.random() * Math.PI * 2;
+            const jitterRad = Math.random() * 0.022;
+            data[i * 2] = Math.max(
+              -0.92,
+              Math.min(0.92, base[0] + Math.cos(jitterAngle) * jitterRad),
+            );
+            data[i * 2 + 1] = Math.max(
+              -0.92,
+              Math.min(0.92, base[1] + Math.sin(jitterAngle) * jitterRad),
+            );
+          }
+          return data;
+        }
+
+        for (let i = 0; i < count; i++) {
+          let x = 0,
+            y = 0;
+          const u = Math.random();
+          const v = Math.random();
+
+          switch (preset) {
+            case "spiral": {
+              // Classic 2-arm intertwined Archimedean spiral
+              const arm = i % 2;
+              const theta = Math.sqrt(u) * 3.1 * Math.PI;
+              const r = 0.06 + (theta / (3.1 * Math.PI)) * 0.72;
+              const angle = theta + arm * Math.PI;
+              const noise = (Math.random() - 0.5) * 0.032;
+              x = (r + noise) * Math.cos(angle);
+              y = (r + noise) * Math.sin(angle);
+              break;
+            }
+            case "moons": {
+              // Two interleaved half-moons
+              const moon = i % 2;
+              const angle = u * Math.PI;
+              const nx = (Math.random() - 0.5) * 0.05;
+              const ny = (Math.random() - 0.5) * 0.05;
+              if (moon === 0) {
+                x = -0.24 + 0.52 * Math.cos(angle) + nx;
+                y = -0.12 + 0.52 * Math.sin(angle) + ny;
+              } else {
+                x = 0.24 - 0.52 * Math.cos(angle) + nx;
+                y = 0.14 - 0.52 * Math.sin(angle) + ny;
+              }
+              break;
+            }
+            case "gaussians": {
+              // 8-mode Gaussian Mixture Ring
+              const mode = i % 8;
+              const centerAngle = (mode / 8) * Math.PI * 2;
+              const radius = 0.64;
+              const cx = Math.cos(centerAngle) * radius;
+              const cy = Math.sin(centerAngle) * radius;
+              // Box-Muller Gaussian sample
+              const rG = Math.sqrt(-2.0 * Math.log(Math.max(u, 1e-6))) * 0.052;
+              const tG = 2.0 * Math.PI * v;
+              x = cx + rG * Math.cos(tG);
+              y = cy + rG * Math.sin(tG);
+              break;
+            }
+            case "rings": {
+              // 3 Concentric Rings
+              const ring = i % 3;
+              const radii = [0.22, 0.48, 0.74];
+              const angle = u * Math.PI * 2;
+              const r = radii[ring] + (v - 0.5) * 0.036;
+              x = r * Math.cos(angle);
+              y = r * Math.sin(angle);
+              break;
+            }
+            case "swiss":
+            case "draw": {
+              // Tight single Swiss-Roll manifold
+              const t = 1.5 * Math.PI * (1.0 + 2.0 * u);
+              const r = 0.048 * t;
+              x = r * Math.cos(t) + (v - 0.5) * 0.03;
+              y = r * Math.sin(t) + (Math.random() - 0.5) * 0.03;
+              break;
+            }
+          }
+          data[i * 2] = x;
+          data[i * 2 + 1] = y;
+        }
+        return data;
+      }
+
+      // Initialize MLP weights using Xavier / Kaiming uniform initialization
+      function createInitialWeights() {
+        const weights = new Float32Array(TOTAL_PARAMS);
+        const initLayer = (offset, fanIn, fanOut, scale = 1.0) => {
+          const limit = Math.sqrt(6.0 / (fanIn + fanOut)) * scale;
+          for (let i = 0; i < fanIn * fanOut; i++) {
+            weights[offset + i] = (Math.random() * 2 - 1) * limit;
+          }
+        };
+        initLayer(OFF_W1, IN_DIM, H1_DIM, 1.0);
+        initLayer(OFF_W2, H1_DIM, H2_DIM, 1.0);
+        // Small output initialization helps early diffusion stability
+        initLayer(OFF_W3, H2_DIM, OUT_DIM, 0.15);
+        return weights;
+      }
+
+      // --------------------------------------------------------------------------
+      // 4. WebGPU Initialization & WGSL Shaders
+      // --------------------------------------------------------------------------
+      function showFallback(reason, detail) {
+        const banner = document.getElementById("fallback-banner");
+        document.getElementById("fallback-reason").textContent = reason;
+        document.getElementById("fallback-detail").textContent = detail;
+        banner.style.display = "flex";
+      }
+
+      async function initWebGPU() {
+        if (!navigator.gpu) {
+          showFallback(
+            "Your browser does not expose navigator.gpu. WebGPU Compute Shaders are required to run this real-time neural diffusion simulation.",
+            "Error: navigator.gpu is undefined",
+          );
+          return null;
+        }
+
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        if (!adapter) {
+          showFallback(
+            "No compatible WebGPU hardware adapter was found on this system.",
+            "Error: navigator.gpu.requestAdapter() returned null",
+          );
+          return null;
+        }
+
+        const device = await adapter.requestDevice();
+        const canvas = document.getElementById("gpu-canvas");
+        const context = canvas.getContext("webgpu");
+        const format = navigator.gpu.getPreferredCanvasFormat();
+
+        context.configure({
+          device,
+          format,
+          alphaMode: "premultiplied",
+        });
+
+        if (adapter.info && adapter.info.architecture) {
+          document.getElementById("gpu-adapter-badge").textContent = adapter.info.architecture
+            .toUpperCase()
+            .slice(0, 14);
+        }
+
+        return { device, canvas, context, format };
+      }
+
+      // Shared WGSL Feature Encoder & MLP Forward Inference snippet
+      // Used identically in `train_step`, `denoise_step`, and `vector_field`!
+      const WGSL_COMMON_MLP = /* wgsl */ `
+      const IN_DIM: u32 = 32u;
+      const H1_DIM: u32 = 64u;
+      const H2_DIM: u32 = 64u;
+      const OUT_DIM: u32 = 2u;
+
+      const OFF_W1: u32 = 0u;
+      const OFF_B1: u32 = 2048u;
+      const OFF_W2: u32 = 2112u;
+      const OFF_B2: u32 = 6208u;
+      const OFF_W3: u32 = 6272u;
+      const OFF_B3: u32 = 6400u;
+      const TOTAL_PARAMS: u32 = 6402u;
+
+      // Cosine noise schedule: alpha_bar(t) smoothly decays from ~1.0 (t=0) to ~0.0001 (t=1)
+      fn get_alpha_bar(t: f32) -> f32 {
+        let s = 0.008;
+        let f0 = cos((s / (1.0 + s)) * 1.5707963);
+        let ft = cos(((clamp(t, 0.0, 1.0) + s) / (1.0 + s)) * 1.5707963);
+        let ab = (ft * ft) / (f0 * f0);
+        return clamp(ab, 0.0001, 0.9999);
+      }
+
+      fn silu(x: f32) -> f32 {
+        return x / (1.0 + exp(-clamp(x, -20.0, 20.0)));
+      }
+
+      fn silu_grad(x: f32) -> f32 {
+        let xc = clamp(x, -20.0, 20.0);
+        let sig = 1.0 / (1.0 + exp(-xc));
+        return sig * (1.0 + xc * (1.0 - sig));
+      }
+
+      // Fast deterministic PCG hash for GPU PRNG
+      fn pcg_hash(input: u32) -> u32 {
+        var state = input * 747796405u + 2891336453u;
+        var word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+        return (word >> 22u) ^ word;
+      }
+
+      fn rand_uniform(seed: ptr<function, u32>) -> f32 {
+        *seed = pcg_hash(*seed);
+        return f32(*seed) / 4294967295.0;
+      }
+
+      fn rand_normal2(seed: ptr<function, u32>) -> vec2<f32> {
+        let u1 = max(rand_uniform(seed), 1e-6);
+        let u2 = rand_uniform(seed);
+        let r = sqrt(-2.0 * log(u1));
+        let theta = 6.2831853 * u2;
+        return vec2<f32>(r * cos(theta), r * sin(theta));
+      }
+
+      // Encode (x, y, t) into 32-dim multi-scale Fourier & sinusoidal embeddings
+      fn encode_features(pos: vec2<f32>, t: f32) -> array<f32, 32> {
+        var feat: array<f32, 32>;
+        // Raw coordinates & timestep
+        feat[0] = pos.x;
+        feat[1] = pos.y;
+        feat[2] = t * 2.0 - 1.0;
+        feat[3] = log(max(1.0 - get_alpha_bar(t), 1e-4)) * 0.25;
+
+        // 5 octaves of spatial Fourier features (20 dims: indices 4..23)
+        let freqs = array<f32, 5>(1.0, 2.0, 4.0, 8.0, 14.0);
+        for (var k: u32 = 0u; k < 5u; k = k + 1u) {
+          let w = freqs[k] * 3.14159265;
+          let base = 4u + k * 4u;
+          feat[base + 0u] = sin(w * pos.x);
+          feat[base + 1u] = cos(w * pos.x);
+          feat[base + 2u] = sin(w * pos.y);
+          feat[base + 3u] = cos(w * pos.y);
+        }
+
+        // 4 octaves of sinusoidal timestep embeddings (8 dims: indices 24..31)
+        let tfreqs = array<f32, 4>(1.0, 3.0, 7.0, 15.0);
+        for (var k: u32 = 0u; k < 4u; k = k + 1u) {
+          let wt = tfreqs[k] * 3.14159265 * t;
+          let base = 24u + k * 2u;
+          feat[base + 0u] = sin(wt);
+          feat[base + 1u] = cos(wt);
+        }
+        return feat;
+      }
+    `;
+
+      // --------------------------------------------------------------------------
+      // Compute Shader 1: Real-Time Denoising Score Matching Training + Adam Step
+      // --------------------------------------------------------------------------
+      const TRAIN_SHADER_WGSL = /* wgsl */ `
+      ${WGSL_COMMON_MLP}
+
+      struct TrainUniforms {
+        step_index: u32,
+        target_count: u32,
+        learning_rate: f32,
+        weight_decay: f32,
+      };
+
+      @group(0) @binding(0) var<uniform> params: TrainUniforms;
+      @group(0) @binding(1) var<storage, read> target_data: array<vec2<f32>>;
+      @group(0) @binding(2) var<storage, read_write> weights: array<f32>;
+      @group(0) @binding(3) var<storage, read_write> adam_m: array<f32>;
+      @group(0) @binding(4) var<storage, read_write> adam_v: array<f32>;
+      @group(0) @binding(5) var<storage, read_write> loss_out: array<f32>;
+
+      // Shared memory for parallel batch gradient accumulation across 256 threads
+      var<workgroup> shared_grad: array<f32, 256>;
+      var<workgroup> shared_loss: array<f32, 256>;
+
+      @compute @workgroup_size(256)
+      fn main(@builtin(local_invocation_id) lid: vec3<u32>) {
+        let tid = lid.x;
+        var seed = (params.step_index * 977u + tid * 31337u) ^ 0x9e3779b9u;
+
+        // 1. Sample clean data point x_0 from target distribution
+        let sample_idx = pcg_hash(seed) % params.target_count;
+        seed = pcg_hash(seed);
+        let x0 = target_data[sample_idx];
+
+        // 2. Sample diffusion timestep t ~ U(0.005, 1.0) with slight emphasis on low-noise detail
+        let u_t = rand_uniform(&seed);
+        let t = clamp(0.005 + 0.995 * pow(u_t, 1.15), 0.005, 1.0);
+        let alpha_bar = get_alpha_bar(t);
+        let sqrt_ab = sqrt(alpha_bar);
+        let sqrt_one_minus_ab = sqrt(1.0 - alpha_bar);
+
+        // 3. Forward diffusion: x_t = sqrt(alpha_bar)*x_0 + sqrt(1 - alpha_bar)*eps
+        let eps_true = rand_normal2(&seed);
+        let xt = sqrt_ab * x0 + sqrt_one_minus_ab * eps_true;
+
+        // 4. Forward Pass through 3-layer MLP
+        let feat = encode_features(xt, t);
+
+        var z1: array<f32, 64>;
+        var a1: array<f32, 64>;
+        for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+          var sum = weights[OFF_B1 + j];
+          for (var i: u32 = 0u; i < IN_DIM; i = i + 1u) {
+            sum += feat[i] * weights[OFF_W1 + i * H1_DIM + j];
+          }
+          z1[j] = sum;
+          a1[j] = silu(sum);
+        }
+
+        var z2: array<f32, 64>;
+        var a2: array<f32, 64>;
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          var sum = weights[OFF_B2 + k];
+          for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+            sum += a1[j] * weights[OFF_W2 + j * H2_DIM + k];
+          }
+          z2[k] = sum;
+          a2[k] = silu(sum);
+        }
+
+        var eps_pred = vec2<f32>(weights[OFF_B3 + 0u], weights[OFF_B3 + 1u]);
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          eps_pred.x += a2[k] * weights[OFF_W3 + k * OUT_DIM + 0u];
+          eps_pred.y += a2[k] * weights[OFF_W3 + k * OUT_DIM + 1u];
+        }
+
+        // 5. Denoising Score Matching MSE Loss: ||eps_pred - eps_true||^2
+        let diff = eps_pred - eps_true;
+        let sample_loss = dot(diff, diff);
+        shared_loss[tid] = sample_loss;
+        workgroupBarrier();
+
+        // Parallel reduction for batch mean loss
+        for (var s: u32 = 128u; s > 0u; s = s >> 1u) {
+          if (tid < s) {
+            shared_loss[tid] += shared_loss[tid + s];
+          }
+          workgroupBarrier();
+        }
+        if (tid == 0u) {
+          loss_out[0] = shared_loss[0] / 256.0;
+        }
+
+        // 6. Analytical Backpropagation (per-thread local error signals)
+        // dL / d(eps_pred) = 2 * (eps_pred - eps_true)
+        let d_out = 2.0 * diff;
+
+        // Backprop into Layer 2 activations & pre-activations
+        var d_z2: array<f32, 64>;
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          let g_a2 = d_out.x * weights[OFF_W3 + k * OUT_DIM + 0u]
+                   + d_out.y * weights[OFF_W3 + k * OUT_DIM + 1u];
+          d_z2[k] = g_a2 * silu_grad(z2[k]);
+        }
+
+        // Backprop into Layer 1 activations & pre-activations
+        var d_z1: array<f32, 64>;
+        for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+          var g_a1: f32 = 0.0;
+          for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+            g_a1 += d_z2[k] * weights[OFF_W2 + j * H2_DIM + k];
+          }
+          d_z1[j] = g_a1 * silu_grad(z1[j]);
+        }
+
+        // 7. Parallel Reduction over all 6,402 parameters + Adam Optimizer Update
+        let beta1 = 0.9;
+        let beta2 = 0.999;
+        let eps_adam = 1e-8;
+        let t_step = f32(params.step_index + 1u);
+        let bias_corr1 = 1.0 - pow(beta1, t_step);
+        let bias_corr2 = 1.0 - pow(beta2, t_step);
+
+        for (var p: u32 = 0u; p < TOTAL_PARAMS; p = p + 1u) {
+          var g_local: f32 = 0.0;
+
+          if (p < OFF_B1) {
+            // W1: i * H1_DIM + j
+            let idx = p - OFF_W1;
+            let i = idx / H1_DIM;
+            let j = idx % H1_DIM;
+            g_local = feat[i] * d_z1[j];
+          } else if (p < OFF_W2) {
+            // b1
+            let j = p - OFF_B1;
+            g_local = d_z1[j];
+          } else if (p < OFF_B2) {
+            // W2: j * H2_DIM + k
+            let idx = p - OFF_W2;
+            let j = idx / H2_DIM;
+            let k = idx % H2_DIM;
+            g_local = a1[j] * d_z2[k];
+          } else if (p < OFF_W3) {
+            // b2
+            let k = p - OFF_B2;
+            g_local = d_z2[k];
+          } else if (p < OFF_B3) {
+            // W3: k * OUT_DIM + o
+            let idx = p - OFF_W3;
+            let k = idx / OUT_DIM;
+            let o = idx % OUT_DIM;
+            g_local = a2[k] * select(d_out.x, d_out.y, o == 1u);
+          } else {
+            // b3
+            let o = p - OFF_B3;
+            g_local = select(d_out.x, d_out.y, o == 1u);
+          }
+
+          shared_grad[tid] = g_local;
+          workgroupBarrier();
+
+          // Tree reduction across 256 batch samples
+          for (var s: u32 = 128u; s > 0u; s = s >> 1u) {
+            if (tid < s) {
+              shared_grad[tid] += shared_grad[tid + s];
+            }
+            workgroupBarrier();
+          }
+
+          if (tid == 0u) {
+            let w_val = weights[p];
+            var grad = (shared_grad[0] / 256.0) + params.weight_decay * w_val;
+            // Gradient clipping for stability
+            grad = clamp(grad, -2.5, 2.5);
+
+            let m_new = beta1 * adam_m[p] + (1.0 - beta1) * grad;
+            let v_new = beta2 * adam_v[p] + (1.0 - beta2) * (grad * grad);
+            adam_m[p] = m_new;
+            adam_v[p] = v_new;
+
+            let m_hat = m_new / bias_corr1;
+            let v_hat = v_new / bias_corr2;
+            weights[p] = w_val - params.learning_rate * m_hat / (sqrt(v_hat) + eps_adam);
+          }
+          workgroupBarrier();
+        }
+      }
+    `;
+
+      // --------------------------------------------------------------------------
+      // Compute Shader 2: Reverse Diffusion / Forward Noising Particle Step
+      // --------------------------------------------------------------------------
+      const PARTICLE_STEP_WGSL = /* wgsl */ `
+      ${WGSL_COMMON_MLP}
+
+      struct Particle {
+        pos: vec2<f32>,
+        vel: vec2<f32>,
+      };
+
+      struct StepUniforms {
+        t_curr: f32,
+        t_next: f32,
+        guidance: f32,
+        eta: f32,
+        direction: i32,     // -1 = reverse denoise (1->0), +1 = forward noise (0->1), 0 = reset noise
+        particle_count: u32,
+        frame_seed: u32,
+        pad: u32,
+      };
+
+      @group(0) @binding(0) var<uniform> cfg: StepUniforms;
+      @group(0) @binding(1) var<storage, read> weights: array<f32>;
+      @group(0) @binding(2) var<storage, read_write> particles: array<Particle>;
+
+      fn predict_eps(pos: vec2<f32>, t: f32) -> vec2<f32> {
+        let feat = encode_features(pos, t);
+
+        var a1: array<f32, 64>;
+        for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+          var sum = weights[OFF_B1 + j];
+          for (var i: u32 = 0u; i < IN_DIM; i = i + 1u) {
+            sum += feat[i] * weights[OFF_W1 + i * H1_DIM + j];
+          }
+          a1[j] = silu(sum);
+        }
+
+        var a2: array<f32, 64>;
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          var sum = weights[OFF_B2 + k];
+          for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+            sum += a1[j] * weights[OFF_W2 + j * H2_DIM + k];
+          }
+          a2[k] = silu(sum);
+        }
+
+        var out = vec2<f32>(weights[OFF_B3 + 0u], weights[OFF_B3 + 1u]);
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          out.x += a2[k] * weights[OFF_W3 + k * OUT_DIM + 0u];
+          out.y += a2[k] * weights[OFF_W3 + k * OUT_DIM + 1u];
+        }
+        return out;
+      }
+
+      @compute @workgroup_size(256)
+      fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+        let idx = gid.x;
+        if (idx >= cfg.particle_count) {
+          return;
+        }
+
+        var seed = (idx * 747796405u + cfg.frame_seed * 2654435761u) ^ 0x85ebca6bu;
+        var p = particles[idx];
+
+        if (cfg.direction == 0) {
+          // Initialize particles from prior N(0, I)
+          p.pos = rand_normal2(&seed) * 0.65;
+          p.vel = vec2<f32>(0.0, 0.0);
+          particles[idx] = p;
+          return;
+        }
+
+        let ab_curr = get_alpha_bar(cfg.t_curr);
+        let ab_next = get_alpha_bar(cfg.t_next);
+
+        if (cfg.direction > 0) {
+          // Forward Diffusion SDE step: x_{t+dt} = sqrt(alpha_step)*x_t + sqrt(1 - alpha_step)*z
+          let alpha_step = clamp(ab_next / max(ab_curr, 1e-5), 0.0001, 1.0);
+          let z = rand_normal2(&seed) * 0.65;
+          let next_pos = sqrt(alpha_step) * p.pos + sqrt(max(0.0, 1.0 - alpha_step)) * z;
+          p.vel = next_pos - p.pos;
+          p.pos = next_pos;
+          particles[idx] = p;
+          return;
+        }
+
+        // Reverse Diffusion Step (DDPM / Generalized DDIM-eta Sampler):
+        // 1. Evaluate neural network noise prediction eps_theta(x_t, t)
+        let eps_theta = predict_eps(p.pos, cfg.t_curr) * cfg.guidance;
+
+        let sqrt_ab_curr = sqrt(ab_curr);
+        let sqrt_1m_ab_curr = sqrt(max(1e-6, 1.0 - ab_curr));
+
+        // 2. Predict denoised x0_hat = (x_t - sqrt(1 - alpha_bar_t) * eps_theta) / sqrt(alpha_bar_t)
+        var x0_hat = (p.pos - sqrt_1m_ab_curr * eps_theta) / max(sqrt_ab_curr, 0.04);
+        x0_hat = clamp(x0_hat, vec2<f32>(-1.35), vec2<f32>(1.35));
+
+        // 3. Compute DDIM / DDPM posterior variance sigma_t
+        let sigma_sq = cfg.eta * cfg.eta
+          * ((1.0 - ab_next) / max(1e-5, 1.0 - ab_curr))
+          * max(0.0, 1.0 - (ab_curr / max(ab_next, 1e-5)));
+        let sigma = sqrt(max(0.0, sigma_sq));
+
+        // 4. Direction pointing to x_t
+        let dir_xt = sqrt(max(0.0, 1.0 - ab_next - sigma * sigma)) * eps_theta;
+        let z = select(rand_normal2(&seed) * 0.65, vec2<f32>(0.0, 0.0), cfg.t_next <= 0.005);
+
+        let next_pos = sqrt(ab_next) * x0_hat + dir_xt + sigma * z;
+        p.vel = next_pos - p.pos;
+        p.pos = next_pos;
+        particles[idx] = p;
+      }
+    `;
+
+      // --------------------------------------------------------------------------
+      // Compute Shader 3: Score Vector Field Grid Evaluation
+      // --------------------------------------------------------------------------
+      const VECTOR_FIELD_WGSL = /* wgsl */ `
+      ${WGSL_COMMON_MLP}
+
+      struct FieldArrow {
+        origin: vec2<f32>,
+        score: vec2<f32>,
+      };
+
+      struct FieldUniforms {
+        t_curr: f32,
+        guidance: f32,
+        grid_dim: u32,
+        pad: u32,
+      };
+
+      @group(0) @binding(0) var<uniform> fcfg: FieldUniforms;
+      @group(0) @binding(1) var<storage, read> weights: array<f32>;
+      @group(0) @binding(2) var<storage, read_write> arrows: array<FieldArrow>;
+
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+        let idx = gid.x;
+        let total = fcfg.grid_dim * fcfg.grid_dim;
+        if (idx >= total) {
+          return;
+        }
+
+        let gx = idx % fcfg.grid_dim;
+        let gy = idx / fcfg.grid_dim;
+
+        // Map grid cell to [-0.95, 0.95]^2
+        let u = (f32(gx) + 0.5) / f32(fcfg.grid_dim);
+        let v = (f32(gy) + 0.5) / f32(fcfg.grid_dim);
+        let pos = vec2<f32>(u * 1.9 - 0.95, v * 1.9 - 0.95);
+
+        let feat = encode_features(pos, max(fcfg.t_curr, 0.02));
+
+        var a1: array<f32, 64>;
+        for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+          var sum = weights[OFF_B1 + j];
+          for (var i: u32 = 0u; i < IN_DIM; i = i + 1u) {
+            sum += feat[i] * weights[OFF_W1 + i * H1_DIM + j];
+          }
+          a1[j] = silu(sum);
+        }
+
+        var a2: array<f32, 64>;
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          var sum = weights[OFF_B2 + k];
+          for (var j: u32 = 0u; j < H1_DIM; j = j + 1u) {
+            sum += a1[j] * weights[OFF_W2 + j * H2_DIM + k];
+          }
+          a2[k] = silu(sum);
+        }
+
+        var eps = vec2<f32>(weights[OFF_B3 + 0u], weights[OFF_B3 + 1u]);
+        for (var k: u32 = 0u; k < H2_DIM; k = k + 1u) {
+          eps.x += a2[k] * weights[OFF_W3 + k * OUT_DIM + 0u];
+          eps.y += a2[k] * weights[OFF_W3 + k * OUT_DIM + 1u];
+        }
+
+        // Score direction points opposite to predicted noise: nabla_x log p_t(x) ~ -eps_theta
+        arrows[idx].origin = pos;
+        arrows[idx].score = -eps * fcfg.guidance;
+      }
+    `;
+
+      // --------------------------------------------------------------------------
+      // Render Shaders (Particles, Target Manifold Ghost, Vector Field Arrows)
+      // --------------------------------------------------------------------------
+      const RENDER_PARTICLES_WGSL = /* wgsl */ `
+      struct Particle {
+        pos: vec2<f32>,
+        vel: vec2<f32>,
+      };
+
+      struct RenderUniforms {
+        aspect: f32,
+        t_curr: f32,
+        point_size: f32,
+        alpha_scale: f32,
+      };
+
+      @group(0) @binding(0) var<uniform> rcfg: RenderUniforms;
+      @group(0) @binding(1) var<storage, read> particles: array<Particle>;
+
+      struct VSOut {
+        @builtin(position) position: vec4<f32>,
+        @location(0) uv: vec2<f32>,
+        @location(1) color: vec3<f32>,
+      };
+
+      @vertex
+      fn vs_main(
+        @builtin(vertex_index) vid: u32,
+        @builtin(instance_index) iid: u32
+      ) -> VSOut {
+        // Quad corners
+        let corners = array<vec2<f32>, 6>(
+          vec2<f32>(-1.0, -1.0),
+          vec2<f32>( 1.0, -1.0),
+          vec2<f32>(-1.0,  1.0),
+          vec2<f32>(-1.0,  1.0),
+          vec2<f32>( 1.0, -1.0),
+          vec2<f32>( 1.0,  1.0)
+        );
+        let corner = corners[vid];
+        let p = particles[iid];
+
+        let speed = clamp(length(p.vel) * 28.0, 0.0, 1.0);
+        let t = rcfg.t_curr;
+
+        // Color palette shifts smoothly from noisy indigo-violet (t=1)
+        // through energetic cyan-emerald during denoising to crisp luminous ice-cyan (t=0)
+        let col_noise = vec3<f32>(0.45, 0.35, 0.95);
+        let col_mid   = vec3<f32>(0.15, 0.78, 0.98);
+        let col_clean = vec3<f32>(0.32, 0.95, 0.82);
+
+        var base_col = mix(col_clean, col_noise, pow(t, 0.85));
+        base_col = mix(base_col, col_mid, speed * 0.65);
+
+        let world_pos = p.pos + corner * rcfg.point_size;
+        var out: VSOut;
+        out.position = vec4<f32>(world_pos.x / rcfg.aspect, world_pos.y, 0.0, 1.0);
+        out.uv = corner;
+        out.color = base_col;
+        return out;
+      }
+
+      @fragment
+      fn fs_main(in: VSOut) -> @location(0) vec4<f32> {
+        let d2 = dot(in.uv, in.uv);
+        if (d2 > 1.0) {
+          discard;
+        }
+        // Soft radial Gaussian kernel for smooth density accumulation
+        let glow = exp(-d2 * 3.4);
+        return vec4<f32>(in.color * glow * rcfg.alpha_scale, glow * rcfg.alpha_scale);
+      }
+    `;
+
+      const RENDER_TARGET_WGSL = /* wgsl */ `
+      struct RenderUniforms {
+        aspect: f32,
+        t_curr: f32,
+        point_size: f32,
+        alpha_scale: f32,
+      };
+
+      @group(0) @binding(0) var<uniform> rcfg: RenderUniforms;
+      @group(0) @binding(1) var<storage, read> target_pts: array<vec2<f32>>;
+
+      struct VSOut {
+        @builtin(position) position: vec4<f32>,
+        @location(0) uv: vec2<f32>,
+      };
+
+      @vertex
+      fn vs_main(
+        @builtin(vertex_index) vid: u32,
+        @builtin(instance_index) iid: u32
+      ) -> VSOut {
+        let corners = array<vec2<f32>, 6>(
+          vec2<f32>(-1.0, -1.0),
+          vec2<f32>( 1.0, -1.0),
+          vec2<f32>(-1.0,  1.0),
+          vec2<f32>(-1.0,  1.0),
+          vec2<f32>( 1.0, -1.0),
+          vec2<f32>( 1.0,  1.0)
+        );
+        let corner = corners[vid];
+        let pt = target_pts[iid];
+        let world_pos = pt + corner * 0.0085;
+
+        var out: VSOut;
+        out.position = vec4<f32>(world_pos.x / rcfg.aspect, world_pos.y, 0.0, 1.0);
+        out.uv = corner;
+        return out;
+      }
+
+      @fragment
+      fn fs_main(in: VSOut) -> @location(0) vec4<f32> {
+        let d2 = dot(in.uv, in.uv);
+        if (d2 > 1.0) {
+          discard;
+        }
+        let alpha = (1.0 - d2) * 0.14;
+        return vec4<f32>(0.20, 0.83, 0.60, alpha);
+      }
+    `;
+
+      const RENDER_VECTORS_WGSL = /* wgsl */ `
+      struct FieldArrow {
+        origin: vec2<f32>,
+        score: vec2<f32>,
+      };
+
+      struct RenderUniforms {
+        aspect: f32,
+        t_curr: f32,
+        point_size: f32,
+        alpha_scale: f32,
+      };
+
+      @group(0) @binding(0) var<uniform> rcfg: RenderUniforms;
+      @group(0) @binding(1) var<storage, read> arrows: array<FieldArrow>;
+
+      struct VSOut {
+        @builtin(position) position: vec4<f32>,
+        @location(0) alpha: f32,
+        @location(1) mag: f32,
+      };
+
+      @vertex
+      fn vs_main(
+        @builtin(vertex_index) vid: u32,
+        @builtin(instance_index) iid: u32
+      ) -> VSOut {
+        let item = arrows[iid];
+        let raw_len = length(item.score);
+        let clamped_len = min(raw_len * 0.036, 0.056);
+        let dir = select(vec2<f32>(0.0, 1.0), normalize(item.score), raw_len > 1e-4);
+        let perp = vec2<f32>(-dir.y, dir.x);
+
+        let tip = item.origin + dir * clamped_len;
+        let head_base = tip - dir * (clamped_len * 0.34);
+        let wing = perp * (clamped_len * 0.22);
+
+        // 6 vertices = 3 line segments: shaft + 2 arrowhead wings
+        var p = item.origin;
+        var a = 0.25;
+        switch (vid) {
+          case 0u: { p = item.origin; a = 0.18; }
+          case 1u: { p = tip; a = 0.62; }
+          case 2u: { p = tip; a = 0.62; }
+          case 3u: { p = head_base + wing; a = 0.45; }
+          case 4u: { p = tip; a = 0.62; }
+          default: { p = head_base - wing; a = 0.45; }
+        }
+
+        var out: VSOut;
+        out.position = vec4<f32>(p.x / rcfg.aspect, p.y, 0.0, 1.0);
+        out.alpha = a;
+        out.mag = clamp(raw_len * 0.65, 0.0, 1.0);
+        return out;
+      }
+
+      @fragment
+      fn fs_main(in: VSOut) -> @location(0) vec4<f32> {
+        let col = mix(vec3<f32>(0.98, 0.75, 0.14), vec3<f32>(0.98, 0.45, 0.52), in.mag);
+        return vec4<f32>(col, in.alpha);
+      }
+    `;
+
+      // --------------------------------------------------------------------------
+      // 5. Main Simulation Controller
+      // --------------------------------------------------------------------------
+      async function main() {
+        const gpu = await initWebGPU();
+        if (!gpu) return;
+        const { device, canvas, context, format } = gpu;
+
+        // --- Create GPU Buffers ---
+        const weightsByteSize = TOTAL_PARAMS * 4;
+        const weightsBuffer = device.createBuffer({
+          size: weightsByteSize,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const adamMBuffer = device.createBuffer({
+          size: weightsByteSize,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const adamVBuffer = device.createBuffer({
+          size: weightsByteSize,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+
+        const targetBuffer = device.createBuffer({
+          size: TARGET_POOL_SIZE * 2 * 4,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+
+        const particleBuffer = device.createBuffer({
+          size: MAX_PARTICLES * 4 * 4, // vec2 pos + vec2 vel = 16 bytes
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+
+        const vectorFieldBuffer = device.createBuffer({
+          size: GRID_COUNT * 4 * 4, // vec2 origin + vec2 score = 16 bytes
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+
+        // Loss buffer + staging buffer for non-blocking periodic loss telemetry
+        const lossBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+        });
+        const lossReadBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+        });
+
+        // Uniform Buffers
+        const trainUniformBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const stepUniformBuffer = device.createBuffer({
+          size: 32,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const fieldUniformBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const renderUniformBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+
+        // --- Compile Compute Pipelines ---
+        const trainPipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: {
+            module: device.createShaderModule({ code: TRAIN_SHADER_WGSL }),
+            entryPoint: "main",
+          },
+        });
+
+        const stepPipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: {
+            module: device.createShaderModule({ code: PARTICLE_STEP_WGSL }),
+            entryPoint: "main",
+          },
+        });
+
+        const fieldPipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: {
+            module: device.createShaderModule({ code: VECTOR_FIELD_WGSL }),
+            entryPoint: "main",
+          },
+        });
+
+        // --- Compile Render Pipelines ---
+        const additiveBlend = {
+          color: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+          alpha: { srcFactor: "one", dstFactor: "one", operation: "add" },
+        };
+
+        const alphaBlend = {
+          color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+          alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+        };
+
+        const targetRenderPipeline = device.createRenderPipeline({
+          layout: "auto",
+          vertex: {
+            module: device.createShaderModule({ code: RENDER_TARGET_WGSL }),
+            entryPoint: "vs_main",
+          },
+          fragment: {
+            module: device.createShaderModule({ code: RENDER_TARGET_WGSL }),
+            entryPoint: "fs_main",
+            targets: [{ format, blend: alphaBlend }],
+          },
+          primitive: { topology: "triangle-list" },
+        });
+
+        const vectorRenderPipeline = device.createRenderPipeline({
+          layout: "auto",
+          vertex: {
+            module: device.createShaderModule({ code: RENDER_VECTORS_WGSL }),
+            entryPoint: "vs_main",
+          },
+          fragment: {
+            module: device.createShaderModule({ code: RENDER_VECTORS_WGSL }),
+            entryPoint: "fs_main",
+            targets: [{ format, blend: alphaBlend }],
+          },
+          primitive: { topology: "line-list" },
+        });
+
+        const particleRenderPipeline = device.createRenderPipeline({
+          layout: "auto",
+          vertex: {
+            module: device.createShaderModule({ code: RENDER_PARTICLES_WGSL }),
+            entryPoint: "vs_main",
+          },
+          fragment: {
+            module: device.createShaderModule({ code: RENDER_PARTICLES_WGSL }),
+            entryPoint: "fs_main",
+            targets: [{ format, blend: additiveBlend }],
+          },
+          primitive: { topology: "triangle-list" },
+        });
+
+        // --- Bind Groups ---
+        const trainBindGroup = device.createBindGroup({
+          layout: trainPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: trainUniformBuffer } },
+            { binding: 1, resource: { buffer: targetBuffer } },
+            { binding: 2, resource: { buffer: weightsBuffer } },
+            { binding: 3, resource: { buffer: adamMBuffer } },
+            { binding: 4, resource: { buffer: adamVBuffer } },
+            { binding: 5, resource: { buffer: lossBuffer } },
+          ],
+        });
+
+        const stepBindGroup = device.createBindGroup({
+          layout: stepPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: stepUniformBuffer } },
+            { binding: 1, resource: { buffer: weightsBuffer } },
+            { binding: 2, resource: { buffer: particleBuffer } },
+          ],
+        });
+
+        const fieldBindGroup = device.createBindGroup({
+          layout: fieldPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: fieldUniformBuffer } },
+            { binding: 1, resource: { buffer: weightsBuffer } },
+            { binding: 2, resource: { buffer: vectorFieldBuffer } },
+          ],
+        });
+
+        const targetRenderBindGroup = device.createBindGroup({
+          layout: targetRenderPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: renderUniformBuffer } },
+            { binding: 1, resource: { buffer: targetBuffer } },
+          ],
+        });
+
+        const vectorRenderBindGroup = device.createBindGroup({
+          layout: vectorRenderPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: renderUniformBuffer } },
+            { binding: 1, resource: { buffer: vectorFieldBuffer } },
+          ],
+        });
+
+        const particleRenderBindGroup = device.createBindGroup({
+          layout: particleRenderPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: renderUniformBuffer } },
+            { binding: 1, resource: { buffer: particleBuffer } },
+          ],
+        });
+
+        // --- Helper Operations ---
+        function uploadTargetDistribution(preset) {
+          const pts = generateTargetData(preset, TARGET_POOL_SIZE);
+          device.queue.writeBuffer(targetBuffer, 0, pts);
+        }
+
+        function resetNeuralNetwork() {
+          const initW = createInitialWeights();
+          const zeros = new Float32Array(TOTAL_PARAMS);
+          device.queue.writeBuffer(weightsBuffer, 0, initW);
+          device.queue.writeBuffer(adamMBuffer, 0, zeros);
+          device.queue.writeBuffer(adamVBuffer, 0, zeros);
+          state.trainSteps = 0;
+          state.lossHistory = [];
+          state.currentLoss = 1.0;
+        }
+
+        function dispatchParticleStep(tCurr, tNext, direction) {
+          const buf = new ArrayBuffer(32);
+          const f32 = new Float32Array(buf);
+          const i32 = new Int32Array(buf);
+          const u32 = new Uint32Array(buf);
+
+          f32[0] = tCurr;
+          f32[1] = tNext;
+          f32[2] = state.guidance;
+          f32[3] = state.eta;
+          i32[4] = direction;
+          u32[5] = state.particleCount;
+          u32[6] = (Math.random() * 0xffffffff) >>> 0;
+          u32[7] = 0;
+
+          device.queue.writeBuffer(stepUniformBuffer, 0, buf);
+          const encoder = device.createCommandEncoder();
+          const pass = encoder.beginComputePass();
+          pass.setPipeline(stepPipeline);
+          pass.setBindGroup(0, stepBindGroup);
+          pass.dispatchWorkgroups(Math.ceil(state.particleCount / 256));
+          pass.end();
+          device.queue.submit([encoder.finish()]);
+        }
+
+        function resetParticlesToPriorNoise() {
+          state.t = 1.0;
+          document.getElementById("slider-t").value = "1";
+          dispatchParticleStep(1.0, 1.0, 0);
+        }
+
+        // Initialize model & particles
+        uploadTargetDistribution(state.preset);
+        resetNeuralNetwork();
+        resetParticlesToPriorNoise();
+
+        // Pre-warm training for 180 steps immediately on startup so the first sample works out of the box
+        {
+          const encoder = device.createCommandEncoder();
+          for (let s = 0; s < 180; s++) {
+            const uBuf = new ArrayBuffer(16);
+            new Uint32Array(uBuf, 0, 2).set([state.trainSteps, TARGET_POOL_SIZE]);
+            new Float32Array(uBuf, 8, 2).set([0.004, 1e-5]);
+            device.queue.writeBuffer(trainUniformBuffer, 0, uBuf);
+
+            const pass = encoder.beginComputePass();
+            pass.setPipeline(trainPipeline);
+            pass.setBindGroup(0, trainBindGroup);
+            pass.dispatchWorkgroups(1);
+            pass.end();
+            state.trainSteps++;
+          }
+          device.queue.submit([encoder.finish()]);
+          // Automatically launch initial reverse diffusion trajectory after brief training
+          setTimeout(() => {
+            state.mode = "sampling";
+            state.paused = false;
+          }, 450);
+        }
+
+        // ------------------------------------------------------------------------
+        // 6. Responsive Canvas & Interactive Drawing on Canvas
+        // ------------------------------------------------------------------------
+        function handleResize() {
+          const container = document.getElementById("canvas-container");
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          const w = Math.max(1, Math.floor(container.clientWidth * dpr));
+          const h = Math.max(1, Math.floor(container.clientHeight * dpr));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          state.aspect = w / h;
+        }
+        addEventListener("resize", handleResize);
+        handleResize();
+
+        function pointerToNormalizedCoords(clientX, clientY) {
+          const rect = canvas.getBoundingClientRect();
+          const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
+          return [nx * state.aspect, ny];
+        }
+
+        function paintTargetAt(wx, wy) {
+          if (Math.abs(wx) > 0.94 || Math.abs(wy) > 0.94) return;
+          for (let i = 0; i < 14; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = Math.sqrt(Math.random()) * state.brushRadius;
+            const px = Math.max(-0.92, Math.min(0.92, wx + Math.cos(ang) * rad));
+            const py = Math.max(-0.92, Math.min(0.92, wy + Math.sin(ang) * rad));
+            state.customPoints.push([px, py]);
+            if (state.customPoints.length > 2048) {
+              state.customPoints.shift();
+            }
+          }
+          uploadTargetDistribution("draw");
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+          if (state.preset !== "draw") return;
+          state.isDrawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          const [wx, wy] = pointerToNormalizedCoords(e.clientX, e.clientY);
+          paintTargetAt(wx, wy);
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!state.isDrawing || state.preset !== "draw") return;
+          const [wx, wy] = pointerToNormalizedCoords(e.clientX, e.clientY);
+          paintTargetAt(wx, wy);
+        });
+
+        canvas.addEventListener("pointerup", (e) => {
+          if (state.isDrawing) {
+            state.isDrawing = false;
+            canvas.releasePointerCapture(e.pointerId);
+          }
+        });
+
+        // ------------------------------------------------------------------------
+        // 7. UI Controls & Event Bindings
+        // ------------------------------------------------------------------------
+        const presetBtns = document.querySelectorAll("#preset-buttons button");
+        const drawTools = document.getElementById("draw-tools");
+        const drawHint = document.getElementById("draw-hint");
+
+        presetBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            presetBtns.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.preset = btn.dataset.preset;
+
+            if (state.preset === "draw") {
+              drawTools.style.display = "flex";
+              drawHint.classList.add("visible");
+              if (state.customPoints.length === 0) {
+                // Seed a starter heart/ring stroke so it isn't empty
+                for (let k = 0; k < 60; k++) {
+                  const a = (k / 60) * Math.PI * 2;
+                  state.customPoints.push([0.45 * Math.cos(a), 0.45 * Math.sin(a)]);
+                }
+              }
+            } else {
+              drawTools.style.display = "none";
+              drawHint.classList.remove("visible");
+            }
+
+            uploadTargetDistribution(state.preset);
+            resetNeuralNetwork();
+            resetParticlesToPriorNoise();
+            state.mode = "sampling";
+            state.paused = false;
+          });
+        });
+
+        document.getElementById("btn-clear-draw").addEventListener("click", () => {
+          state.customPoints = [];
+          uploadTargetDistribution("draw");
+          resetNeuralNetwork();
+        });
+
+        const brushSizes = [
+          { label: "Brush: Fine", r: 0.04 },
+          { label: "Brush: Medium", r: 0.09 },
+          { label: "Brush: Wide", r: 0.16 },
+        ];
+        document.getElementById("btn-brush-size").addEventListener("click", (e) => {
+          state.brushLabelIdx = (state.brushLabelIdx + 1) % brushSizes.length;
+          state.brushRadius = brushSizes[state.brushLabelIdx].r;
+          e.target.textContent = brushSizes[state.brushLabelIdx].label;
+        });
+
+        document.getElementById("btn-sample").addEventListener("click", () => {
+          if (state.t <= 0.02) {
+            resetParticlesToPriorNoise();
+          }
+          state.mode = "sampling";
+          state.paused = false;
+        });
+
+        document.getElementById("btn-diffuse").addEventListener("click", () => {
+          state.mode = "diffusing";
+          state.paused = false;
+        });
+
+        document.getElementById("btn-pause").addEventListener("click", () => {
+          if (state.mode === "idle") {
+            // Single reverse step when paused/idle
+            if (state.t > 0.005) {
+              const dt = 1.0 / state.numSteps;
+              const tNext = Math.max(0.0, state.t - dt);
+              dispatchParticleStep(state.t, tNext, -1);
+              state.t = tNext;
+              document.getElementById("slider-t").value = state.t.toFixed(3);
+            }
+          } else {
+            state.paused = !state.paused;
+          }
+        });
+
+        document.getElementById("btn-retrain").addEventListener("click", () => {
+          resetNeuralNetwork();
+          resetParticlesToPriorNoise();
+          state.mode = "sampling";
+          state.paused = false;
+        });
+
+        // Timestep manual scrubber (moves particles smoothly forward or backward in diffusion time)
+        const sliderT = document.getElementById("slider-t");
+        sliderT.addEventListener("input", () => {
+          const targetT = parseFloat(sliderT.value);
+          state.mode = "idle";
+          state.paused = false;
+          const delta = targetT - state.t;
+          if (Math.abs(delta) > 1e-4) {
+            // Subdivide large scrubs into smooth SDE increments
+            const subSteps = Math.min(25, Math.max(1, Math.ceil(Math.abs(delta) * 50)));
+            const stepDelta = delta / subSteps;
+            for (let s = 0; s < subSteps; s++) {
+              const tc = state.t + s * stepDelta;
+              const tn = tc + stepDelta;
+              dispatchParticleStep(tc, tn, delta < 0 ? -1 : 1);
+            }
+            state.t = targetT;
+          }
+        });
+
+        document.getElementById("slider-steps").addEventListener("input", (e) => {
+          state.numSteps = parseInt(e.target.value, 10);
+          document.getElementById("val-steps").textContent = state.numSteps;
+        });
+
+        document.getElementById("slider-guidance").addEventListener("input", (e) => {
+          state.guidance = parseFloat(e.target.value);
+          document.getElementById("val-guidance").textContent = `${state.guidance.toFixed(2)}x`;
+        });
+
+        document.getElementById("slider-eta").addEventListener("input", (e) => {
+          state.eta = parseFloat(e.target.value);
+          document.getElementById("val-eta").textContent = state.eta.toFixed(2);
+        });
+
+        document.getElementById("slider-particles").addEventListener("input", (e) => {
+          state.particleCount = parseInt(e.target.value, 10);
+          document.getElementById("val-particles").textContent =
+            state.particleCount.toLocaleString();
+          document.getElementById("hud-particles").textContent =
+            state.particleCount.toLocaleString();
+        });
+
+        document.getElementById("toggle-vectors").addEventListener("change", (e) => {
+          state.showVectors = e.target.checked;
+        });
+
+        document.getElementById("toggle-target").addEventListener("change", (e) => {
+          state.showTarget = e.target.checked;
+        });
+
+        document.getElementById("toggle-train").addEventListener("change", (e) => {
+          state.isTraining = e.target.checked;
+          const badge = document.getElementById("train-status-badge");
+          badge.textContent = state.isTraining ? "TRAINING" : "FROZEN";
+          badge.style.color = state.isTraining ? "var(--accent-emerald)" : "var(--text-dim)";
+        });
+
+        // ------------------------------------------------------------------------
+        // 8. Loss Sparkline Renderer & Loss Readback
+        // ------------------------------------------------------------------------
+        let isMappingLoss = false;
+        const lossCanvas = document.getElementById("loss-canvas");
+        const lossCtx = lossCanvas.getContext("2d");
+
+        function drawLossSparkline() {
+          const w = lossCanvas.width;
+          const h = lossCanvas.height;
+          lossCtx.clearRect(0, 0, w, h);
+
+          const hist = state.lossHistory;
+          if (hist.length < 2) return;
+
+          let maxL = 0.01;
+          for (let i = 0; i < hist.length; i++) {
+            if (hist[i] > maxL) maxL = hist[i];
+          }
+
+          lossCtx.strokeStyle = "#34d399";
+          lossCtx.lineWidth = 1.6;
+          lossCtx.beginPath();
+          for (let i = 0; i < hist.length; i++) {
+            const x = (i / (hist.length - 1)) * (w - 8) + 4;
+            const y = h - 5 - (hist[i] / maxL) * (h - 12);
+            if (i === 0) lossCtx.moveTo(x, y);
+            else lossCtx.lineTo(x, y);
+          }
+          lossCtx.stroke();
+        }
+
+        async function pollLossAsync() {
+          if (isMappingLoss) return;
+          isMappingLoss = true;
+          try {
+            await lossReadBuffer.mapAsync(GPUMapMode.READ);
+            const arr = new Float32Array(lossReadBuffer.getMappedRange());
+            const val = arr[0];
+            lossReadBuffer.unmap();
+            if (Number.isFinite(val)) {
+              state.currentLoss = state.currentLoss * 0.75 + val * 0.25;
+              state.lossHistory.push(state.currentLoss);
+              if (state.lossHistory.length > 90) state.lossHistory.shift();
+              drawLossSparkline();
+            }
+          } catch (_) {
+            // Ignore transient map contention
+          } finally {
+            isMappingLoss = false;
+          }
+        }
+
+        // ------------------------------------------------------------------------
+        // 9. Main Real-Time GPU Frame Loop
+        // ------------------------------------------------------------------------
+        function alphaBarCPU(t) {
+          const s = 0.008;
+          const f0 = Math.cos((s / (1 + s)) * Math.PI * 0.5);
+          const ft = Math.cos(((Math.max(0, Math.min(1, t)) + s) / (1 + s)) * Math.PI * 0.5);
+          return Math.max(0.0001, Math.min(0.9999, (ft * ft) / (f0 * f0)));
+        }
+
+        function frame(now) {
+          requestAnimationFrame(frame);
+
+          // FPS Calculation
+          state.frameCounter++;
+          if (now - state.lastFpsTime >= 400) {
+            state.fps = Math.round((state.frameCounter * 1000) / (now - state.lastFpsTime));
+            state.frameCounter = 0;
+            state.lastFpsTime = now;
+          }
+
+          // 1. Advance Diffusion Trajectory if active & unpaused
+          if (!state.paused && state.mode !== "idle") {
+            const dt = 1.0 / state.numSteps;
+            if (state.mode === "sampling") {
+              if (state.t > 0.0005) {
+                const tNext = Math.max(0.0, state.t - dt);
+                dispatchParticleStep(state.t, tNext, -1);
+                state.t = tNext;
+                sliderT.value = state.t.toFixed(3);
+              } else {
+                state.t = 0.0;
+                state.mode = "idle";
+              }
+            } else if (state.mode === "diffusing") {
+              if (state.t < 0.9995) {
+                const tNext = Math.min(1.0, state.t + dt);
+                dispatchParticleStep(state.t, tNext, 1);
+                state.t = tNext;
+                sliderT.value = state.t.toFixed(3);
+              } else {
+                state.t = 1.0;
+                state.mode = "idle";
+              }
+            }
+          }
+
+          // 2. Build Single Command Encoder for Training + Vector Field + Rendering
+          const encoder = device.createCommandEncoder();
+
+          // A. Online GPU Training Steps (6 steps per frame = 1,536 DSM samples/frame)
+          if (state.isTraining) {
+            // Adaptive cosine-annealed learning rate
+            const lr = Math.max(0.00045, 0.0042 * Math.exp(-state.trainSteps / 2400));
+            const stepsPerFrame = state.trainSteps < 600 ? 8 : 4;
+
+            for (let s = 0; s < stepsPerFrame; s++) {
+              const uBuf = new ArrayBuffer(16);
+              new Uint32Array(uBuf, 0, 2).set([state.trainSteps, TARGET_POOL_SIZE]);
+              new Float32Array(uBuf, 8, 2).set([lr, 1e-5]);
+              device.queue.writeBuffer(trainUniformBuffer, 0, uBuf);
+
+              const pass = encoder.beginComputePass();
+              pass.setPipeline(trainPipeline);
+              pass.setBindGroup(0, trainBindGroup);
+              pass.dispatchWorkgroups(1);
+              pass.end();
+              state.trainSteps++;
+            }
+
+            // Copy scalar loss every 6 frames if staging buffer is idle
+            if (state.frameCounter % 6 === 0 && !isMappingLoss) {
+              encoder.copyBufferToBuffer(lossBuffer, 0, lossReadBuffer, 0, 16);
+            }
+          }
+
+          // B. Evaluate Score Vector Field on 28x28 Grid
+          if (state.showVectors) {
+            const fBuf = new ArrayBuffer(16);
+            new Float32Array(fBuf, 0, 2).set([state.t, state.guidance]);
+            new Uint32Array(fBuf, 8, 2).set([GRID_DIM, 0]);
+            device.queue.writeBuffer(fieldUniformBuffer, 0, fBuf);
+
+            const fPass = encoder.beginComputePass();
+            fPass.setPipeline(fieldPipeline);
+            fPass.setBindGroup(0, fieldBindGroup);
+            fPass.dispatchWorkgroups(Math.ceil(GRID_COUNT / 64));
+            fPass.end();
+          }
+
+          // C. Update Render Uniforms
+          const pointSize = state.particleCount > 20000 ? 0.0075 : 0.0095;
+          const alphaScale = state.particleCount > 20000 ? 0.3 : 0.38;
+          const rBuf = new Float32Array([state.aspect, state.t, pointSize, alphaScale]);
+          device.queue.writeBuffer(renderUniformBuffer, 0, rBuf);
+
+          // D. Render Pass
+          const textureView = context.getCurrentTexture().createView();
+          const renderPass = encoder.beginRenderPass({
+            colorAttachments: [
+              {
+                view: textureView,
+                clearValue: { r: 0.025, g: 0.033, b: 0.055, a: 1.0 },
+                loadOp: "clear",
+                storeOp: "store",
+              },
+            ],
+          });
+
+          // Layer 1: Target Distribution Ghost Overlay
+          if (state.showTarget) {
+            renderPass.setPipeline(targetRenderPipeline);
+            renderPass.setBindGroup(0, targetRenderBindGroup);
+            renderPass.draw(6, TARGET_POOL_SIZE, 0, 0);
+          }
+
+          // Layer 2: Score Vector Field Arrows
+          if (state.showVectors) {
+            renderPass.setPipeline(vectorRenderPipeline);
+            renderPass.setBindGroup(0, vectorRenderBindGroup);
+            renderPass.draw(6, GRID_COUNT, 0, 0);
+          }
+
+          // Layer 3: Diffusion Particles (16k - 32k)
+          renderPass.setPipeline(particleRenderPipeline);
+          renderPass.setBindGroup(0, particleRenderBindGroup);
+          renderPass.draw(6, state.particleCount, 0, 0);
+
+          renderPass.end();
+          device.queue.submit([encoder.finish()]);
+
+          if (state.isTraining && state.frameCounter % 6 === 0 && !isMappingLoss) {
+            pollLossAsync();
+          }
+
+          // 3. Update Telemetry HUD
+          const stepNum = Math.round(state.t * state.numSteps);
+          document.getElementById("hud-timestep").textContent =
+            `${state.t.toFixed(3)} (${stepNum}/${state.numSteps})`;
+          document.getElementById("hud-alpha").textContent = alphaBarCPU(state.t).toFixed(4);
+          document.getElementById("hud-loss").textContent = state.currentLoss.toFixed(4);
+          document.getElementById("hud-perf").textContent =
+            `${state.trainSteps.toLocaleString()} | ${state.fps} FPS`;
+          document.getElementById("val-t-scrub").textContent = state.t.toFixed(3);
+
+          const modeEl = document.getElementById("mode-label");
+          if (state.paused) {
+            modeEl.textContent = "PAUSED";
+            modeEl.style.color = "var(--accent-amber)";
+          } else if (state.mode === "sampling") {
+            modeEl.textContent = "DENOISING (1→0)";
+            modeEl.style.color = "var(--accent-emerald)";
+          } else if (state.mode === "diffusing") {
+            modeEl.textContent = "NOISING (0→1)";
+            modeEl.style.color = "var(--accent-indigo)";
+          } else {
+            modeEl.textContent = "EQUILIBRIUM";
+            modeEl.style.color = "var(--accent-cyan)";
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      addEventListener("DOMContentLoaded", main);
+    </script>
+  </body>
+</html>
