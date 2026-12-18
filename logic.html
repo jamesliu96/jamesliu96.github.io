@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="zh-CN" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>逻辑学通识课</title>
+    <style>
+      :root {
+        --bg-page: #f8f6f1;
+        --bg-card: #ffffff;
+        --bg-subtle: #efece4;
+        --text-main: #18181b;
+        --text-muted: #52525b;
+        --border: #ddd7cb;
+
+        --teal: #0f766e;
+        --teal-bg: #0f766e;
+        --teal-fg: #ffffff;
+        --teal-soft: #ccfbf1;
+
+        --amber: #c2410c;
+        --amber-bg: #c2410c;
+        --amber-fg: #ffffff;
+        --amber-soft: #ffedd5;
+
+        --fallacy-title-color: #18181b;
+        --fallacy-badge-bg: #ffedd5;
+        --fallacy-badge-fg: #9a3412;
+
+        --pill-bg: #e7e2d8;
+        --pill-fg: #18181b;
+        --pill-hover: #dcd5c8;
+        --active-bg: #18181b;
+        --active-fg: #ffffff;
+      }
+
+      html.dark,
+      html[data-theme="dark"] {
+        --bg-page: #0f1115;
+        --bg-card: #171a21;
+        --bg-subtle: #1e232c;
+        --text-main: #e4e4e7;
+        --text-muted: #a1a1aa;
+        --border: #2c3340;
+
+        --teal: #2dd4bf;
+        --teal-bg: #2dd4bf;
+        --teal-fg: #0f1115;
+        --teal-soft: #112a29;
+
+        --amber: #fb923c;
+        --amber-bg: #fb923c;
+        --amber-fg: #0f1115;
+        --amber-soft: #2d180c;
+
+        --fallacy-title-color: #f4f4f5;
+        --fallacy-badge-bg: #3b1e0f;
+        --fallacy-badge-fg: #fdba74;
+
+        --pill-bg: #252b36;
+        --pill-fg: #e4e4e7;
+        --pill-hover: #323a48;
+        --active-bg: #e4e4e7;
+        --active-fg: #0f1115;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg-page);
+        color: var(--text-main);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          "Segoe UI", sans-serif;
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      .container-narrow {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background-color: color-mix(in srgb, var(--bg-page) 88%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .header-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 0 20px;
+        height: 62px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background-color: var(--teal-bg);
+        color: var(--teal-fg);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 800;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        font-size: 0.85rem;
+      }
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-links a {
+        padding: 6px 10px;
+        border-radius: 8px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .nav-links a:hover,
+      .nav-links a:focus-visible {
+        background-color: var(--bg-subtle);
+        color: var(--text-main);
+        outline: none;
+      }
+      .header-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .read-pct {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        min-width: 34px;
+        text-align: right;
+      }
+
+      .theme-toggle {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background-color: var(--pill-bg);
+        color: var(--pill-fg);
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          transform 0.12s ease;
+      }
+      .theme-toggle:hover {
+        background-color: var(--pill-hover);
+      }
+      .theme-toggle:active {
+        transform: scale(0.96);
+      }
+      .theme-toggle svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 3px;
+        background-color: transparent;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background-color: var(--teal-bg);
+        transition: width 0.12s linear;
+      }
+
+      section.module {
+        padding: 56px 0;
+        border-bottom: 1px solid var(--border);
+        scroll-margin-top: 66px;
+      }
+      section.module:last-of-type {
+        border-bottom: none;
+      }
+
+      .hero {
+        padding: 64px 0 56px;
+        border-bottom: 1px solid var(--border);
+      }
+      .hero h1 {
+        margin: 14px 0 12px;
+        font-size: clamp(1.9rem, 4.4vw, 3rem);
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+        font-weight: 850;
+      }
+      .hero p {
+        margin: 0;
+        font-size: 1.05rem;
+        color: var(--text-muted);
+        max-width: 640px;
+      }
+
+      .eyebrow {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .text-teal {
+        color: var(--teal);
+      }
+      .text-amber {
+        color: var(--amber);
+      }
+      .text-muted {
+        color: var(--text-muted);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .badge-teal {
+        background-color: var(--teal-soft);
+        color: var(--teal);
+      }
+      .badge-amber {
+        background-color: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px;
+      }
+      .subtle {
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+
+      .stack-sm > * + * {
+        margin-top: 12px;
+      }
+      .stack-md > * + * {
+        margin-top: 18px;
+      }
+      .stack-lg > * + * {
+        margin-top: 26px;
+      }
+
+      .row-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .row-between {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 10px;
+      }
+
+      button.btn {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background-color: var(--pill-bg);
+        color: var(--pill-fg);
+        padding: 9px 14px;
+        font-size: 0.86rem;
+        font-weight: 700;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease;
+      }
+      button.btn:hover {
+        background-color: var(--pill-hover);
+      }
+      button.btn.is-active {
+        background-color: var(--active-bg);
+        color: var(--active-fg);
+        border-color: var(--active-bg);
+      }
+      button.btn.is-teal,
+      .btn-teal {
+        background-color: var(--teal-bg);
+        color: var(--teal-fg);
+        border-color: var(--teal-bg);
+        font-weight: 700;
+      }
+      button.btn.is-amber,
+      .btn-amber {
+        background-color: var(--amber-bg);
+        color: var(--amber-fg);
+        border-color: var(--amber-bg);
+        font-weight: 700;
+      }
+      .btn-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 11px 20px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.92rem;
+      }
+
+      .seg-fact {
+        background-color: var(--teal-soft);
+        color: var(--teal);
+        padding: 2px 6px;
+        border-radius: 6px;
+        border-bottom: 2px solid var(--teal-bg);
+        font-weight: 700;
+      }
+      .seg-opinion {
+        background-color: var(--amber-soft);
+        color: var(--amber);
+        padding: 2px 6px;
+        border-radius: 6px;
+        border-bottom: 2px solid var(--amber-bg);
+        font-weight: 700;
+      }
+
+      .fallacy-card {
+        background-color: var(--bg-card);
+        color: var(--fallacy-title-color);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: border-color 0.15s ease;
+      }
+      .fallacy-card:hover,
+      .fallacy-card:focus-visible {
+        border-color: var(--amber-bg);
+        outline: none;
+      }
+      .fallacy-card .fallacy-badge {
+        background-color: var(--fallacy-badge-bg);
+        color: var(--fallacy-badge-fg);
+      }
+      .fallacy-card h3,
+      .fallacy-card h4,
+      .fallacy-card .fallacy-title {
+        margin: 0;
+        color: var(--fallacy-title-color);
+        font-weight: 800;
+        font-size: 1rem;
+        line-height: 1.35;
+      }
+      .fallacy-detail {
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--text-muted);
+        font-weight: 700;
+      }
+
+      details.deep {
+        background-color: var(--bg-subtle);
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+      }
+      details.deep > summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 13px 18px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--text-main);
+      }
+      details.deep > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.deep > summary::after {
+        content: "+";
+        color: var(--teal);
+        font-size: 1.1rem;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
+      details.deep[open] > summary::after {
+        content: "−";
+      }
+      .deep-body {
+        padding: 14px 18px 18px;
+        border-top: 1px solid var(--border);
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      .feedback {
+        border-radius: 12px;
+        padding: 14px 16px;
+        font-size: 0.88rem;
+        border: 1px solid var(--border);
+      }
+      .feedback-teal {
+        background-color: var(--teal-soft);
+        border-color: var(--teal-bg);
+        color: var(--text-main);
+      }
+      .feedback-amber {
+        background-color: var(--amber-soft);
+        border-color: var(--amber-bg);
+        color: var(--text-main);
+      }
+
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+      .check-item input {
+        margin-top: 4px;
+        width: 16px;
+        height: 16px;
+        accent-color: var(--teal-bg);
+        flex-shrink: 0;
+      }
+
+      .site-footer {
+        background-color: var(--bg-card);
+        border-top: 1px solid var(--border);
+        padding: 28px 0;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 640px) {
+        .brand-label {
+          display: none;
+        }
+        .card {
+          padding: 18px;
+        }
+        section.module {
+          padding: 44px 0;
+        }
+      }
+    </style>
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("logic-shield-theme");
+          const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = saved === "dark" || (!saved && prefersDark);
+          document.documentElement.classList.toggle("dark", isDark);
+          document.documentElement.dataset.theme = isDark ? "dark" : "light";
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">逻</span>
+          <span class="brand-label">逻辑学通识课</span>
+        </a>
+
+        <nav class="nav-links" aria-label="章节导航">
+          <a href="#m0">0. 双系统</a>
+          <a href="#m1">1. 语言前提</a>
+          <a href="#m2">2. 谬误图鉴</a>
+          <a href="#m3">3. 包含条件</a>
+          <a href="#m4">4. 核查边界</a>
+        </nav>
+
+        <div class="header-right">
+          <span id="read-pct" class="read-pct">0%</span>
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="切换明暗模式"
+            aria-pressed="false"
+            title="切换明暗模式"
+          >
+            <svg
+              id="icon-sun"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="display: none"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+              ></path>
+            </svg>
+            <svg
+              id="icon-moon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container-narrow stack-sm">
+          <div class="row-wrap">
+            <span class="badge badge-teal">青色：事实与结构</span>
+            <span class="badge badge-amber">橙色：偏差与边界</span>
+          </div>
+          <h1>把复杂的判断，拆成能核对的步骤</h1>
+          <p>
+            逻辑学不是吵架话术，也不是符号迷宫。它只做一件事：看清一句话凭什么成立，以及它在什么边界会失效。
+          </p>
+          <div class="row-wrap" style="padding-top: 8px; gap: 14px">
+            <a class="btn-link btn-teal" href="#m0">开始阅读</a>
+            <span class="text-muted" style="font-size: 0.9rem"
+              >已完成 <strong id="done-count" class="text-teal">0</strong> / 5 项练习</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- Module 0 -->
+      <section id="m0" class="module">
+        <div class="container-narrow stack-lg">
+          <div>
+            <div class="eyebrow text-teal">模块 0 · 直觉与双系统</div>
+            <h2 style="margin: 6px 0 8px; font-size: 1.65rem; font-weight: 800">
+              快慢思考与直觉陷阱
+            </h2>
+            <p class="text-muted" style="margin: 0">
+              面对熟悉句式时，大脑会优先给出省力的直觉答案。核对逻辑的第一步，是把“听起来顺”与“算得对”分开。
+            </p>
+          </div>
+
+          <div class="card stack-lg">
+            <div class="stack-sm">
+              <div class="row-between">
+                <strong>思维隐喻切换</strong>
+                <div class="row-wrap">
+                  <button type="button" class="btn is-amber" id="meta-fast" aria-pressed="true">
+                    系统 1（快反应）
+                  </button>
+                  <button type="button" class="btn" id="meta-slow" aria-pressed="false">
+                    系统 2（慢核对）
+                  </button>
+                </div>
+              </div>
+              <div id="meta-box" class="feedback feedback-amber"></div>
+            </div>
+
+            <div class="stack-sm" style="border-top: 1px solid var(--border); padding-top: 20px">
+              <div class="row-between">
+                <strong style="font-size: 1.05rem"
+                  >球拍与球问题：球拍和球共 110 元，球拍比球贵 100 元。球是多少元？</strong
+                >
+                <button type="button" class="btn" id="bat-reveal" aria-expanded="false">
+                  显示验算
+                </button>
+              </div>
+              <div class="grid-4" style="max-width: 460px">
+                <button type="button" class="btn bat-opt" data-val="10">10 元</button>
+                <button type="button" class="btn bat-opt" data-val="5">5 元</button>
+                <button type="button" class="btn bat-opt" data-val="15">15 元</button>
+                <button type="button" class="btn bat-opt" data-val="1">1 元</button>
+              </div>
+              <div id="bat-feedback" class="feedback" hidden></div>
+            </div>
+          </div>
+
+          <details class="deep">
+            <summary>深入一点：锚定效应与基率忽略</summary>
+            <div class="deep-body stack-sm">
+              <p style="margin: 0">
+                <strong>基率忽略：</strong>脱离总体规模看百分比，容易高估低概率事件。假设某筛查在
+                10,000 人中有 10 名真阳性（0.1%），假阳性率为 5%（约 500
+                人），阳性结果中多数仍需二次确认。
+              </p>
+              <div class="grid-2">
+                <div class="subtle">
+                  <div class="text-amber" style="font-weight: 700; margin-bottom: 4px">
+                    样本 A（小基数放大）
+                  </div>
+                  <div>2 人试用，1 人有效 → “有效率 50%”。边界：无法支撑稳定结论。</div>
+                </div>
+                <div class="subtle">
+                  <div class="text-teal" style="font-weight: 700; margin-bottom: 4px">
+                    样本 B（对照基线）
+                  </div>
+                  <div>
+                    1,000 人分组对照，试验组 52%、对照组 50%。边界：需看差异是否超过随机波动。
+                  </div>
+                </div>
+              </div>
+              <p style="margin: 0">
+                <strong>锚定效应：</strong>先看到的数字（如“原价
+                1,299”）会拉扯后续估值。边界：询价前先用独立参考系估算。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Module 1 -->
+      <section id="m1" class="module">
+        <div class="container-narrow stack-lg">
+          <div>
+            <div class="eyebrow text-teal">模块 1 · 语言与前提</div>
+            <h2 style="margin: 6px 0 8px; font-size: 1.65rem; font-weight: 800">
+              事实、观点与隐藏前提
+            </h2>
+          </div>
+
+          <div class="card stack-md">
+            <div class="row-between">
+              <div>
+                <h3 style="margin: 0; font-size: 1.05rem">1.1 句子结构切换</h3>
+                <div class="text-muted" style="font-size: 0.84rem">
+                  事实可核对；观点表达评价、归因或预测。
+                </div>
+              </div>
+              <div class="row-wrap">
+                <button type="button" class="btn" id="sv-raw" aria-pressed="false">原句</button>
+                <button type="button" class="btn is-active" id="sv-dissected" aria-pressed="true">
+                  拆解
+                </button>
+              </div>
+            </div>
+            <div
+              id="sentence-display"
+              class="subtle"
+              style="font-size: 1.12rem; line-height: 2.1"
+            ></div>
+            <div id="sentence-note" class="text-muted" style="font-size: 0.86rem"></div>
+          </div>
+
+          <div class="card stack-md">
+            <div class="row-between">
+              <h3 style="margin: 0; font-size: 1.05rem">1.2 三题快检</h3>
+              <span class="text-muted" style="font-size: 0.86rem"
+                >得分：<strong id="quiz-score" class="text-teal">0</strong> / 3</span
+              >
+            </div>
+            <div id="quiz-list" class="stack-sm"></div>
+          </div>
+
+          <div class="card stack-md">
+            <div>
+              <h3 style="margin: 0; font-size: 1.05rem">1.3 隐藏前提透视</h3>
+              <div class="text-muted" style="font-size: 0.84rem">
+                许多推论之所以显得顺理成章，是因为跳过了未写明的前提。
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="subtle stack-sm">
+                <div class="text-muted" style="font-size: 0.78rem; font-weight: 700">消费场景</div>
+                <div style="font-weight: 700">“这是进口型号，标价更高，耐用度自然更好。”</div>
+                <div id="prem-1" class="feedback feedback-teal" hidden>
+                  <strong>隐藏前提：</strong
+                  >定价或产地与实际耐用度存在稳定正相关。边界：溢价可能来自品牌或渠道成本。
+                </div>
+                <button
+                  type="button"
+                  class="btn prem-btn"
+                  data-target="prem-1"
+                  aria-expanded="false"
+                >
+                  透视隐藏前提
+                </button>
+              </div>
+              <div class="subtle stack-sm">
+                <div class="text-muted" style="font-size: 0.78rem; font-weight: 700">协作场景</div>
+                <div style="font-weight: 700">“他平时态度客气，不太可能隐瞒风险。”</div>
+                <div id="prem-2" class="feedback feedback-teal" hidden>
+                  <strong>隐藏前提：</strong
+                  >日常礼貌等同于利益相关时的完整披露。边界：沟通风格与风险意识可分离。
+                </div>
+                <button
+                  type="button"
+                  class="btn prem-btn"
+                  data-target="prem-2"
+                  aria-expanded="false"
+                >
+                  透视隐藏前提
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <details class="deep">
+            <summary>深入一点：歧义、量词范围与语义滑移</summary>
+            <div class="deep-body stack-sm">
+              <p style="margin: 0">
+                <strong>量词范围：</strong
+                >“<strong>不是所有人都</strong>赞成”等价于“至少有一人不赞成”；“<strong>所有人都没</strong>赞成”更强，出现一位赞成者即被推翻。
+              </p>
+              <p style="margin: 0">
+                <strong>语义滑移 vs 偷换概念：</strong
+                >偷换概念是在同一轮推理中切换词义；语义滑移则是随时间或语境逐渐扩缩词义（如“免费”从零货币价格滑向零成本）。讨论前应先对齐操作定义。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Module 2 -->
+      <section id="m2" class="module">
+        <div class="container stack-lg">
+          <div class="row-between">
+            <div>
+              <div class="eyebrow text-amber">模块 2 · 逻辑谬误图鉴</div>
+              <h2 style="margin: 6px 0 6px; font-size: 1.65rem; font-weight: 800">
+                常见逻辑谬误（10 类）
+              </h2>
+              <div class="text-muted" style="font-size: 0.9rem">
+                点击卡片展开定义、日常例子与边界说明。
+              </div>
+            </div>
+            <div class="row-wrap" role="group" aria-label="谬误分类筛选">
+              <button
+                type="button"
+                class="btn f-filter is-active"
+                data-cat="all"
+                aria-pressed="true"
+              >
+                全部
+              </button>
+              <button type="button" class="btn f-filter" data-cat="攻击与立场" aria-pressed="false">
+                攻击与立场
+              </button>
+              <button type="button" class="btn f-filter" data-cat="因果与样本" aria-pressed="false">
+                因果与样本
+              </button>
+              <button type="button" class="btn f-filter" data-cat="结构与前提" aria-pressed="false">
+                结构与前提
+              </button>
+            </div>
+          </div>
+
+          <div id="fallacy-grid" class="grid-3"></div>
+
+          <details class="deep">
+            <summary>深入一点：如何识别复合谬误</summary>
+            <div class="deep-body stack-sm">
+              <p style="margin: 0">
+                现实发言常把多种谬误叠在一起：先用“稻草人”改写对方立场，再叠加“诉诸大众”施压，最后用“滑坡”制造紧迫感。拆解时逐层剥离：<strong>先看结论是否依赖未证前提，再看证据是否覆盖反例</strong>。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Module 3 -->
+      <section id="m3" class="module">
+        <div class="container-narrow stack-lg">
+          <div>
+            <div class="eyebrow text-teal">模块 3 · 包含关系与条件句边界</div>
+            <h2 style="margin: 6px 0 8px; font-size: 1.65rem; font-weight: 800">
+              集合映射、充分必要与命题变换
+            </h2>
+            <p class="text-muted" style="margin: 0">
+              核心对齐：<strong>A ⊆ B ⇔ A → B</strong>。子集落入父集时，箭头指向范围更大的那一侧。
+            </p>
+          </div>
+
+          <div class="card stack-md">
+            <div class="row-between">
+              <div>
+                <h3 style="margin: 0; font-size: 1.05rem">3.1 集合包含与文氏图切换</h3>
+                <div class="text-muted" style="font-size: 0.84rem">
+                  观察子集、交集与等价对应的推理方向。
+                </div>
+              </div>
+              <div class="row-wrap">
+                <button
+                  type="button"
+                  class="btn venn-btn is-teal"
+                  data-mode="subset"
+                  aria-pressed="true"
+                >
+                  子集 (A ⊂ B)
+                </button>
+                <button type="button" class="btn venn-btn" data-mode="overlap" aria-pressed="false">
+                  交集 (A ∩ B)
+                </button>
+                <button type="button" class="btn venn-btn" data-mode="equiv" aria-pressed="false">
+                  充要 (A = B)
+                </button>
+              </div>
+            </div>
+            <div class="grid-2" style="align-items: center">
+              <div class="subtle" style="display: flex; justify-content: center">
+                <svg
+                  viewBox="0 0 280 180"
+                  width="280"
+                  height="180"
+                  style="max-width: 100%; height: auto"
+                  role="img"
+                  aria-label="集合包含文氏图"
+                >
+                  <circle
+                    id="venn-b"
+                    cx="158"
+                    cy="94"
+                    r="68"
+                    fill="var(--teal-soft)"
+                    stroke="var(--teal-bg)"
+                    stroke-width="2.2"
+                  />
+                  <circle
+                    id="venn-a"
+                    cx="124"
+                    cy="98"
+                    r="42"
+                    fill="var(--bg-card)"
+                    stroke="var(--text-main)"
+                    stroke-width="2.2"
+                  />
+                  <text
+                    id="venn-lb"
+                    x="198"
+                    y="32"
+                    text-anchor="middle"
+                    fill="var(--teal)"
+                    font-size="11"
+                    font-weight="700"
+                  >
+                    B：水生脊椎
+                  </text>
+                  <text
+                    id="venn-la"
+                    x="118"
+                    y="78"
+                    text-anchor="middle"
+                    fill="var(--text-main)"
+                    font-size="11"
+                    font-weight="700"
+                  >
+                    A：鱼类
+                  </text>
+                  <g id="venn-x" style="transition: transform 0.3s ease">
+                    <circle cx="118" cy="114" r="12" fill="var(--teal-bg)" />
+                    <text
+                      x="118"
+                      y="118"
+                      text-anchor="middle"
+                      fill="var(--teal-fg)"
+                      font-size="10"
+                      font-weight="700"
+                    >
+                      X
+                    </text>
+                  </g>
+                </svg>
+              </div>
+              <div id="venn-copy" class="stack-sm" style="font-size: 0.9rem"></div>
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <div>
+              <h3 style="margin: 0; font-size: 1.05rem">3.2 充分、必要与充要条件边界</h3>
+              <div class="text-muted" style="font-size: 0.84rem">
+                充分条件（有 A 就够了，A → B）；必要条件（没 A 就不行，B → A）；充要条件（A ↔ B）。
+              </div>
+            </div>
+            <div class="row-wrap">
+              <button
+                type="button"
+                class="btn cond-mode is-teal"
+                data-mode="sufficient"
+                aria-pressed="true"
+              >
+                充分条件 (A → B)
+              </button>
+              <button
+                type="button"
+                class="btn cond-mode"
+                data-mode="necessary"
+                aria-pressed="false"
+              >
+                必要条件 (B → A)
+              </button>
+              <button type="button" class="btn cond-mode" data-mode="iff" aria-pressed="false">
+                充要条件 (A ↔ B)
+              </button>
+            </div>
+            <div class="subtle row-between">
+              <div class="stack-sm" style="gap: 4px">
+                <div id="cond-title" style="font-weight: 700"></div>
+                <div id="cond-desc" class="text-muted" style="font-size: 0.84rem"></div>
+              </div>
+              <button type="button" class="btn is-teal" id="cond-toggle" aria-pressed="true">
+                当前：A = 真
+              </button>
+            </div>
+            <div id="cond-verdict" class="feedback feedback-teal"></div>
+          </div>
+
+          <div class="card stack-md">
+            <h3 style="margin: 0; font-size: 1.05rem">3.3 逆否等价 vs 逆命题 / 否命题陷阱</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>命题</th>
+                    <th>形式</th>
+                    <th>示例（下雨 → 路滑）</th>
+                    <th>等价性</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>原命题</strong></td>
+                    <td><code>A → B</code></td>
+                    <td>下雨 → 路滑</td>
+                    <td class="text-teal" style="font-weight: 700">基准</td>
+                  </tr>
+                  <tr>
+                    <td><strong>逆否命题</strong></td>
+                    <td><code>¬B → ¬A</code></td>
+                    <td>不路滑 → 没下雨</td>
+                    <td class="text-teal" style="font-weight: 700">等价</td>
+                  </tr>
+                  <tr>
+                    <td><strong>逆命题</strong></td>
+                    <td><code>B → A</code></td>
+                    <td>路滑 → 下雨</td>
+                    <td class="text-amber" style="font-weight: 700">不等价</td>
+                  </tr>
+                  <tr>
+                    <td><strong>否命题</strong></td>
+                    <td><code>¬A → ¬B</code></td>
+                    <td>没下雨 → 不路滑</td>
+                    <td class="text-amber" style="font-weight: 700">不等价</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <h3 style="margin: 0; font-size: 1.05rem">3.4 中文高频句式陷阱</h3>
+            <div class="grid-3">
+              <div class="subtle stack-sm" style="gap: 4px">
+                <strong>只要 A，就 B</strong>
+                <code class="text-teal">A → B</code>
+                <div class="text-muted" style="font-size: 0.84rem">
+                  A 是充分条件。误区：把 B 当成 A 的前提。
+                </div>
+              </div>
+              <div class="subtle stack-sm" style="gap: 4px">
+                <strong>只有 A，才 B</strong>
+                <code class="text-amber">B → A</code>
+                <div class="text-muted" style="font-size: 0.84rem">
+                  A 是必要条件。误区：按语序写成 A → B。
+                </div>
+              </div>
+              <div class="subtle stack-sm" style="gap: 4px">
+                <strong>除非 A，否则 B</strong>
+                <code class="text-teal">¬A → B</code>
+                <div class="text-muted" style="font-size: 0.84rem">
+                  先拆否定再定归属，避免把“否则”误作互斥。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <div>
+              <h3 style="margin: 0; font-size: 1.05rem">3.5 反例检验</h3>
+              <div class="text-muted" style="font-size: 0.84rem">
+                假设“下雨 → 路滑”成立，点选情形查看能推翻哪类命题。
+              </div>
+            </div>
+            <div class="row-wrap">
+              <button type="button" class="btn ce-btn" data-ce="wet-no-rain" aria-pressed="false">
+                路滑，但没下雨
+              </button>
+              <button type="button" class="btn ce-btn" data-ce="dry-no-rain" aria-pressed="false">
+                没下雨，且不滑
+              </button>
+              <button type="button" class="btn ce-btn" data-ce="rain-dry" aria-pressed="false">
+                下雨，但没路滑
+              </button>
+            </div>
+            <div id="ce-out" class="subtle text-muted" style="font-size: 0.88rem">
+              选择上方任一情形查看检验结果。
+            </div>
+          </div>
+
+          <details class="deep">
+            <summary>深入一点：德·摩根定律与量词否定</summary>
+            <div class="deep-body stack-sm">
+              <p style="margin: 0">
+                <strong>联言否定：</strong>并非（P 且 Q） ≡ （非 P）或（非
+                Q）。例：“不是既涨价又降质”不等于“不涨价且不降质”。
+              </p>
+              <p style="margin: 0">
+                <strong>选言否定：</strong>并非（P 或 Q） ≡ （非 P）且（非
+                Q）。例：“不是刷卡或扫码”意味着两种都不可行。
+              </p>
+              <p style="margin: 0">
+                <strong>量词否定：</strong>“并非所有 X 都满足 P” ≡ “存在至少一个 X 不满足
+                P”；“并非存在 X 满足 P” ≡ “所有 X 都不满足 P”。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Module 4 -->
+      <section id="m4" class="module">
+        <div class="container-narrow stack-lg">
+          <div>
+            <div class="eyebrow text-teal">模块 4 · 日常实战与边界</div>
+            <h2 style="margin: 6px 0 8px; font-size: 1.65rem; font-weight: 800">
+              三步核查、追问与沟通边界
+            </h2>
+          </div>
+
+          <div class="card stack-md">
+            <div class="row-between">
+              <h3 style="margin: 0; font-size: 1.05rem">4.1 信息源 3 步核查清单</h3>
+              <span id="check-status" class="badge badge-teal">0 / 3 已核查</span>
+            </div>
+            <div class="stack-sm">
+              <label class="check-item">
+                <input type="checkbox" class="verify-box" data-idx="0" />
+                <span
+                  ><strong>溯源：</strong>能否找到原始机构、记录或可复核出处，而非二手转述？</span
+                >
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="verify-box" data-idx="1" />
+                <span
+                  ><strong>拆量：</strong>是否给出基数、分母与时间窗口，而非孤立的极端个案？</span
+                >
+              </label>
+              <label class="check-item">
+                <input type="checkbox" class="verify-box" data-idx="2" />
+                <span><strong>对照：</strong>是否检查过相反解释或补充限定，排除断章取义？</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card stack-sm">
+              <h3 style="margin: 0; font-size: 1.05rem">4.2 苏格拉底式澄清追问</h3>
+              <ul
+                class="text-muted stack-sm"
+                style="margin: 0; padding-left: 18px; font-size: 0.88rem"
+              >
+                <li><strong>界定词义：</strong>“你说的 X 在这里具体指哪一类情况？”</li>
+                <li><strong>核对前提：</strong>“这个判断依赖哪几条可验证的事实？”</li>
+                <li><strong>测试反例：</strong>“如果出现 Y 情况，这个结论还成立吗？”</li>
+              </ul>
+            </div>
+            <div class="card stack-sm">
+              <h3 style="margin: 0; font-size: 1.05rem">4.3 绝对值与相对变化</h3>
+              <p class="text-muted" style="margin: 0; font-size: 0.88rem">
+                “增长 200%”在基数为 1 时只是 3；评估影响时必须同时看绝对量级与成本。
+              </p>
+            </div>
+          </div>
+
+          <div class="card" style="border-left: 4px solid var(--teal-bg)">
+            <h3 style="margin: 0 0 6px; font-size: 1.05rem">4.4 沟通边界：盾牌而非长矛</h3>
+            <p class="text-muted" style="margin: 0; font-size: 0.9rem">
+              逻辑学用来保护自己的判断与底线，不是用来在饭桌或家庭群里赢下争执。遇到不承认共同事实或只想发泄情绪的场合，守住边界、减少无谓摩擦，通常比证明对方出错更稳妥。
+            </p>
+          </div>
+
+          <details class="deep">
+            <summary>深入一点：可证伪性与证据等级</summary>
+            <div class="deep-body stack-sm">
+              <p style="margin: 0">
+                <strong>可证伪性：</strong
+                >若一个说法在任何观察下都无法被推翻，它更像立场而非可检验的假说。
+              </p>
+              <p style="margin: 0">
+                <strong>证据等级：</strong
+                >个人轶事 ＜ 观察性统计 ＜ 对照实验与可复现的系统综述。低层级证据只能做线索，不能做终审。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container row-between">
+        <span>逻辑学通识课</span>
+        <div class="row-wrap">
+          <button type="button" class="btn" id="reset-btn">重置练习</button>
+          <a class="btn-link btn-teal" href="#top" style="padding: 8px 14px; font-size: 0.85rem"
+            >返回顶部</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script type="module">
+      const STORAGE_KEY = "logic-shield-state";
+      const THEME_KEY = "logic-shield-theme";
+
+      const QUIZ = Object.freeze([
+        Object.freeze({
+          id: "q1",
+          text: "“该门店今日苹果标价为 6 元/斤。”",
+          ans: "fact",
+          note: "可现场核对的价格记录，属于事实。",
+        }),
+        Object.freeze({
+          id: "q2",
+          text: "“这家店定价偏高，不太划算。”",
+          ans: "opinion",
+          note: "“偏高、划算”依赖预算与偏好，属于观点。",
+        }),
+        Object.freeze({
+          id: "q3",
+          text: "“对方未在十分钟内回复，说明对此事敷衍。”",
+          ans: "opinion",
+          note: "未回复是可观察行为，“敷衍”是推断出的评价。",
+        }),
+      ]);
+
+      const FALLACIES = Object.freeze([
+        Object.freeze({
+          id: "f1",
+          cat: "攻击与立场",
+          name: "人身攻击",
+          def: "用说话者的身份、经历或品行代替对论点的回应。",
+          ex: "“你没做过管理，所以你说的排班方案没意义。”",
+          bound: "执行者背景与方案可行性不是同一件事；资质仅作参考。",
+        }),
+        Object.freeze({
+          id: "f2",
+          cat: "攻击与立场",
+          name: "诉诸动机",
+          def: "仅因怀疑利益或立场，就推定结论必然为假。",
+          ex: "“这是厂商发的研究报告，所以数据肯定全假的。”",
+          bound: "利益冲突需要更严核查，但不自动推翻可复现证据。",
+        }),
+        Object.freeze({
+          id: "f3",
+          cat: "结构与前提",
+          name: "稻草人谬误",
+          def: "把对方观点改写成更极端、更易反驳的版本再否定。",
+          ex: "“建议减少加班”被改述为“要求公司立刻停摆”。",
+          bound: "反驳前先核对对方是否认可该改写。",
+        }),
+        Object.freeze({
+          id: "f4",
+          cat: "结构与前提",
+          name: "滑坡谬误",
+          def: "缺乏必然机制时，把一步偏差连环推向极端结局。",
+          ex: "“今天晚交十分钟，以后就会丢掉所有信用。”",
+          bound: "若存在刚性制度或不可逆阈值，需评估实际概率。",
+        }),
+        Object.freeze({
+          id: "f5",
+          cat: "结构与前提",
+          name: "非黑即白",
+          def: "在存在连续光谱或折中方案时，强行只留两个极端。",
+          ex: "“要么全盘接受，要么彻底躺平。”",
+          bound: "真正互斥的二元规则（如“通过/未通过”）除外。",
+        }),
+        Object.freeze({
+          id: "f6",
+          cat: "因果与样本",
+          name: "相关性不等于因果性",
+          def: "把同时出现或先后出现的变量直接等同于因果。",
+          ex: "“换了新头像后成交上升，因此头像带来成交。”",
+          bound: "相关可作为假设线索，需对照与机制验证。",
+        }),
+        Object.freeze({
+          id: "f7",
+          cat: "因果与样本",
+          name: "幸存者偏差",
+          def: "仅依据留存样本做归纳，忽略已退出或未显现样本。",
+          ex: "“靠自学转行成功的例子很多，所以路线很稳。”",
+          bound: "需核对分母与退出率，不能只看成功故事。",
+        }),
+        Object.freeze({
+          id: "f8",
+          cat: "攻击与立场",
+          name: "诉诸权威 / 大众",
+          def: "用名人背书或多数人选择代替事实与推理。",
+          ex: "“多数人都在买，说明风险可控。”",
+          bound: "领域内共识可作高先验，但仍需看证据与风险承受度。",
+        }),
+        Object.freeze({
+          id: "f9",
+          cat: "结构与前提",
+          name: "循环论证",
+          def: "把结论本身（或其改写）塞进前提里当证明。",
+          ex: "“他可信，因为他说的都是真话。”",
+          bound: "定义性同义替换需明确标注，不能冒充独立论证。",
+        }),
+        Object.freeze({
+          id: "f10",
+          cat: "因果与样本",
+          name: "合成 / 分割谬误",
+          def: "把部分性质直接套给整体，或把整体性质拆给部分。",
+          ex: "“每个零件都很轻，所以整机一定很轻。”",
+          bound: "可加性指标（如总重量）与涌现属性需区分。",
+        }),
+      ]);
+
+      const QUIZ_MAP = new Map(QUIZ.map((item) => [item.id, item]));
+
+      const state = {
+        done: { bat: false, quiz: false, prem: false, fallacy: false, check: false },
+        quizAns: new Map(),
+        fallacyCat: "all",
+        fallacyOpen: new Set(),
+        condMode: "sufficient",
+        condTrue: true,
+        checks: [false, false, false],
+      };
+
+      const loadState = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed?.done && typeof parsed.done === "object") {
+            Object.assign(state.done, parsed.done);
+          }
+          if (Array.isArray(parsed?.quizAns)) {
+            state.quizAns = new Map(
+              parsed.quizAns.filter(([k, v]) => typeof k === "string" && typeof v === "boolean"),
+            );
+          }
+          if (Array.isArray(parsed?.fallacyOpen)) {
+            state.fallacyOpen = new Set(parsed.fallacyOpen.filter((id) => typeof id === "string"));
+          }
+          if (Array.isArray(parsed?.checks)) {
+            state.checks = [0, 1, 2].map((i) => Boolean(parsed.checks.at(i)));
+          }
+        } catch {}
+      };
+
+      const saveState = () => {
+        try {
+          const payload = {
+            done: { ...state.done },
+            quizAns: [...state.quizAns.entries()],
+            fallacyOpen: [...state.fallacyOpen],
+            checks: [...state.checks],
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch {}
+      };
+
+      const updateDoneCount = () => {
+        const el = document.getElementById("done-count");
+        if (!el) return;
+        const count = Object.values(state.done).filter(Boolean).length;
+        el.textContent = String(count);
+      };
+
+      const applyTheme = (isDark) => {
+        document.documentElement.classList.toggle("dark", isDark);
+        document.documentElement.dataset.theme = isDark ? "dark" : "light";
+        const sun = document.getElementById("icon-sun");
+        const moon = document.getElementById("icon-moon");
+        const btn = document.getElementById("theme-toggle");
+        if (sun) sun.style.display = isDark ? "block" : "none";
+        if (moon) moon.style.display = isDark ? "none" : "block";
+        btn?.setAttribute("aria-pressed", String(isDark));
+      };
+
+      const initTheme = () => {
+        applyTheme(document.documentElement.classList.contains("dark"));
+        const btn = document.getElementById("theme-toggle");
+        btn?.addEventListener("click", () => {
+          const nextDark = !document.documentElement.classList.contains("dark");
+          applyTheme(nextDark);
+          try {
+            localStorage.setItem(THEME_KEY, nextDark ? "dark" : "light");
+          } catch {}
+        });
+
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+          try {
+            if (localStorage.getItem(THEME_KEY)) return;
+          } catch {}
+          applyTheme(event.matches);
+        });
+      };
+
+      const initProgress = () => {
+        const fill = document.getElementById("progress-fill");
+        const pctEl = document.getElementById("read-pct");
+        if (!fill || !pctEl) return;
+
+        const update = () => {
+          const h = document.documentElement.scrollHeight - innerHeight;
+          const pct = h > 0 ? Math.min(100, Math.max(0, Math.round((scrollY / h) * 100))) : 0;
+          fill.style.width = `${pct}%`;
+          pctEl.textContent = `${pct}%`;
+        };
+
+        addEventListener("scroll", update, { passive: true });
+        update();
+      };
+
+      const initModule0 = () => {
+        const fastBtn = document.getElementById("meta-fast");
+        const slowBtn = document.getElementById("meta-slow");
+        const box = document.getElementById("meta-box");
+
+        const setMeta = (mode) => {
+          if (!fastBtn || !slowBtn || !box) return;
+          const isFast = mode === "fast";
+          fastBtn.className = `btn${isFast ? " is-amber" : ""}`;
+          slowBtn.className = `btn${!isFast ? " is-teal" : ""}`;
+          fastBtn.setAttribute("aria-pressed", String(isFast));
+          slowBtn.setAttribute("aria-pressed", String(!isFast));
+          box.className = `feedback ${isFast ? "feedback-amber" : "feedback-teal"}`;
+          box.innerHTML = isFast
+            ? "<strong>系统 1（快反应）：</strong>自动、省力、依赖联想。边界：在比例关系、条件反转或隐含前提处容易漏算。"
+            : "<strong>系统 2（慢核对）：</strong>显式拆解条件与验算。边界：耗时较高，适合决策、条款与关键判断。";
+        };
+
+        fastBtn?.addEventListener("click", () => setMeta("fast"));
+        slowBtn?.addEventListener("click", () => setMeta("slow"));
+        setMeta("fast");
+
+        const fb = document.getElementById("bat-feedback");
+        const revealBtn = document.getElementById("bat-reveal");
+        const opts = [...document.querySelectorAll(".bat-opt")];
+
+        const showBatResult = (val, fromReveal) => {
+          if (!fb) return;
+          const num = Number(val);
+          for (const b of opts) {
+            const bv = Number(b.dataset.val);
+            b.className = "btn bat-opt";
+            if (!fromReveal && bv === num) {
+              b.classList.add(num === 5 ? "is-teal" : "is-amber");
+            }
+          }
+          fb.hidden = false;
+          if (num === 5 || fromReveal) {
+            fb.className = "feedback feedback-teal";
+            fb.innerHTML =
+              "<strong>正确：球是 5 元（球拍 105 元）。</strong>设球为 x，球拍为 x + 100，则 2x + 100 = 110 ⇒ x = 5。";
+          } else {
+            fb.className = "feedback feedback-amber";
+            fb.innerHTML =
+              "<strong>直觉偏差：正确答案为 5 元。</strong>若球为 10 元、球拍为 110 元，合计 120 元，超出“一共 110 元”。";
+          }
+          state.done.bat = true;
+          updateDoneCount();
+          saveState();
+        };
+
+        for (const btn of opts) {
+          btn.addEventListener("click", () => {
+            revealBtn?.setAttribute("aria-expanded", "false");
+            showBatResult(btn.dataset.val, false);
+          });
+        }
+
+        revealBtn?.addEventListener("click", () => {
+          const expanded = revealBtn.getAttribute("aria-expanded") === "true";
+          if (expanded && fb) {
+            fb.hidden = true;
+            revealBtn.setAttribute("aria-expanded", "false");
+            for (const b of opts) b.className = "btn bat-opt";
+            return;
+          }
+          revealBtn.setAttribute("aria-expanded", "true");
+          showBatResult(5, true);
+        });
+      };
+
+      const initModule1 = () => {
+        const rawBtn = document.getElementById("sv-raw");
+        const disBtn = document.getElementById("sv-dissected");
+        const disp = document.getElementById("sentence-display");
+        const note = document.getElementById("sentence-note");
+
+        const setView = (mode) => {
+          const isRaw = mode === "raw";
+          if (rawBtn) {
+            rawBtn.className = `btn${isRaw ? " is-active" : ""}`;
+            rawBtn.setAttribute("aria-pressed", String(isRaw));
+          }
+          if (disBtn) {
+            disBtn.className = `btn${!isRaw ? " is-active" : ""}`;
+            disBtn.setAttribute("aria-pressed", String(!isRaw));
+          }
+          if (disp) {
+            disp.innerHTML = isRaw
+              ? "“这届新人抗压太差，上月团队有 3 名实习生离职，以后很难胜任重活。”"
+              : '“<span class="seg-opinion">这届新人抗压太差</span>，<span class="seg-fact">上月团队有 3 名实习生离职</span>，<span class="seg-opinion">以后很难胜任重活</span>。”';
+          }
+          if (note) {
+            note.textContent = isRaw
+              ? "原句视角：三段混在一起，容易把单月离职人数误读为既定趋势。"
+              : "核对边界：只有“3 名实习生离职”可查记录；前后两句属于评价与推论，需另行举证。";
+          }
+        };
+
+        rawBtn?.addEventListener("click", () => setView("raw"));
+        disBtn?.addEventListener("click", () => setView("dissected"));
+        setView("dissected");
+
+        const qList = document.getElementById("quiz-list");
+        const qScore = document.getElementById("quiz-score");
+
+        const renderQuiz = () => {
+          if (!qList) return;
+          qList.innerHTML = QUIZ.map((q, i) => {
+            const answered = state.quizAns.has(q.id);
+            const ok = state.quizAns.get(q.id) ?? false;
+            const chosen = answered ? (ok ? q.ans : q.ans === "fact" ? "opinion" : "fact") : "";
+            const factCls = chosen === "fact" ? (q.ans === "fact" ? "is-teal" : "is-amber") : "";
+            const opCls =
+              chosen === "opinion" ? (q.ans === "opinion" ? "is-teal" : "is-amber") : "";
+            return `
+            <div class="subtle stack-sm">
+              <div class="row-between">
+                <span style="font-size:0.92rem;"><strong>0${i + 1}</strong> ${q.text}</span>
+                <div class="row-wrap">
+                  <button type="button" class="btn q-opt ${factCls}" data-qid="${q.id}" data-choice="fact">事实</button>
+                  <button type="button" class="btn q-opt ${opCls}" data-qid="${q.id}" data-choice="opinion">观点</button>
+                </div>
+              </div>
+              ${answered ? `<div class="feedback ${ok ? "feedback-teal" : "feedback-amber"}"><strong>${ok ? "一致：" : "分歧："}</strong>${q.note}</div>` : ""}
+            </div>
+          `;
+          }).join("");
+
+          if (qScore) {
+            const score = [...state.quizAns.values()].filter(Boolean).length;
+            qScore.textContent = String(score);
+          }
+        };
+
+        qList?.addEventListener("click", (event) => {
+          const btn = event.target instanceof Element ? event.target.closest(".q-opt") : null;
+          if (!btn) return;
+          const item = QUIZ_MAP.get(btn.dataset.qid ?? "");
+          if (!item) return;
+          state.quizAns.set(item.id, btn.dataset.choice === item.ans);
+          if (state.quizAns.size === QUIZ.length) {
+            state.done.quiz = true;
+            updateDoneCount();
+          }
+          saveState();
+          renderQuiz();
+        });
+
+        renderQuiz();
+
+        for (const btn of document.querySelectorAll(".prem-btn")) {
+          btn.addEventListener("click", () => {
+            const targetId = btn.dataset.target;
+            const panel = targetId ? document.getElementById(targetId) : null;
+            if (!panel) return;
+            const willOpen = panel.hidden;
+            panel.hidden = !willOpen;
+            btn.setAttribute("aria-expanded", String(willOpen));
+            btn.textContent = willOpen ? "收起前提" : "透视隐藏前提";
+            if (willOpen) {
+              state.done.prem = true;
+              updateDoneCount();
+              saveState();
+            }
+          });
+        }
+
+        return { renderQuiz };
+      };
+
+      const initModule2 = () => {
+        const grid = document.getElementById("fallacy-grid");
+        const filters = [...document.querySelectorAll(".f-filter")];
+
+        const renderFallacies = () => {
+          if (!grid) return;
+          const list =
+            state.fallacyCat === "all"
+              ? FALLACIES
+              : FALLACIES.filter((f) => f.cat === state.fallacyCat);
+
+          grid.innerHTML = list
+            .map((f) => {
+              const open = state.fallacyOpen.has(f.id);
+              return `
+            <button type="button" class="fallacy-card" data-fid="${f.id}" aria-expanded="${String(open)}">
+              <div class="row-between" style="width:100%;">
+                <span class="badge fallacy-badge">${f.cat}</span>
+                <span class="text-muted" style="font-size:0.78rem;">${open ? "收起" : "展开"}</span>
+              </div>
+              <h3 class="fallacy-title">${f.name}</h3>
+              <div class="text-muted" style="font-size:0.86rem;"><strong>定义：</strong>${f.def}</div>
+              ${
+                open
+                  ? `
+                <div class="fallacy-detail stack-sm" style="gap:6px;">
+                  <div><strong>例子：</strong>${f.ex}</div>
+                  <div class="text-teal"><strong>边界：</strong>${f.bound}</div>
+                </div>
+              `
+                  : ""
+              }
+            </button>
+          `;
+            })
+            .join("");
+        };
+
+        grid?.addEventListener("click", (event) => {
+          const card =
+            event.target instanceof Element ? event.target.closest(".fallacy-card") : null;
+          const fid = card?.dataset.fid;
+          if (!fid) return;
+          if (state.fallacyOpen.has(fid)) {
+            state.fallacyOpen.delete(fid);
+          } else {
+            state.fallacyOpen.add(fid);
+          }
+          state.done.fallacy = true;
+          updateDoneCount();
+          saveState();
+          renderFallacies();
+        });
+
+        for (const btn of filters) {
+          btn.addEventListener("click", () => {
+            const cat = btn.dataset.cat ?? "all";
+            state.fallacyCat = cat;
+            for (const b of filters) {
+              const active = b.dataset.cat === cat;
+              b.className = `btn f-filter${active ? " is-active" : ""}`;
+              b.setAttribute("aria-pressed", String(active));
+            }
+            renderFallacies();
+          });
+        }
+
+        renderFallacies();
+        return { renderFallacies };
+      };
+
+      const initModule3 = () => {
+        const vennBtns = [...document.querySelectorAll(".venn-btn")];
+        const vA = document.getElementById("venn-a");
+        const vB = document.getElementById("venn-b");
+        const lA = document.getElementById("venn-la");
+        const lB = document.getElementById("venn-lb");
+        const vX = document.getElementById("venn-x");
+        const vCopy = document.getElementById("venn-copy");
+
+        const setVenn = (mode) => {
+          for (const b of vennBtns) {
+            const active = b.dataset.mode === mode;
+            b.className = `btn venn-btn${active ? (mode === "overlap" ? " is-amber" : " is-teal") : ""}`;
+            b.setAttribute("aria-pressed", String(active));
+          }
+          if (!vA || !vB || !lA || !lB || !vX || !vCopy) return;
+          if (mode === "subset") {
+            vB.setAttribute("cx", "158");
+            vB.setAttribute("r", "68");
+            vB.setAttribute("fill", "var(--teal-soft)");
+            vB.setAttribute("stroke", "var(--teal-bg)");
+            vA.setAttribute("cx", "124");
+            vA.setAttribute("r", "42");
+            vA.setAttribute("fill", "var(--bg-card)");
+            vA.setAttribute("stroke", "var(--text-main)");
+            lA.textContent = "A：鱼类";
+            lB.textContent = "B：水生脊椎";
+            vX.style.transform = "translate(0px, 0px)";
+            vCopy.innerHTML =
+              '<div class="text-teal" style="font-weight:800;">A ⊂ B ⇒ A → B（单向推出）</div><div>所有 A 都属于 B；若 X ∈ A，则必然 X ∈ B。</div><div class="text-muted" style="font-size:0.84rem;">边界：X ∈ B 无法推出 X ∈ A。</div>';
+          } else if (mode === "overlap") {
+            vB.setAttribute("cx", "174");
+            vB.setAttribute("r", "54");
+            vB.setAttribute("fill", "var(--amber-soft)");
+            vB.setAttribute("stroke", "var(--amber-bg)");
+            vA.setAttribute("cx", "106");
+            vA.setAttribute("r", "54");
+            vA.setAttribute("fill", "var(--bg-card)");
+            vA.setAttribute("stroke", "var(--text-main)");
+            lA.textContent = "A：条件 A";
+            lB.textContent = "B：条件 B";
+            vX.style.transform = "translate(24px, -6px)";
+            vCopy.innerHTML =
+              '<div class="text-amber" style="font-weight:800;">A ∩ B ≠ ∅（仅部分交集）</div><div>存在同时满足 A 与 B 的样本，但互不包含。</div><div class="text-muted" style="font-size:0.84rem;">边界：交集存在不能推出任一方向的必然蕴含。</div>';
+          } else {
+            vB.setAttribute("cx", "140");
+            vB.setAttribute("r", "62");
+            vB.setAttribute("fill", "var(--teal-soft)");
+            vB.setAttribute("stroke", "var(--teal-bg)");
+            vA.setAttribute("cx", "140");
+            vA.setAttribute("r", "46");
+            vA.setAttribute("fill", "var(--bg-card)");
+            vA.setAttribute("stroke", "var(--teal-bg)");
+            lA.textContent = "A = B";
+            lB.textContent = "充要等价";
+            vX.style.transform = "translate(22px, 0px)";
+            vCopy.innerHTML =
+              '<div class="text-teal" style="font-weight:800;">A = B ⇔ A ↔ B（双向等价）</div><div>两集合重合，A 成立当且仅当 B 成立。</div><div class="text-muted" style="font-size:0.84rem;">边界：日常较少严格充要，需核对定义是否同义。</div>';
+          }
+        };
+
+        for (const b of vennBtns) {
+          b.addEventListener("click", () => setVenn(b.dataset.mode ?? "subset"));
+        }
+        setVenn("subset");
+
+        const condBtns = [...document.querySelectorAll(".cond-mode")];
+        const condToggle = document.getElementById("cond-toggle");
+        const condTitle = document.getElementById("cond-title");
+        const condDesc = document.getElementById("cond-desc");
+        const condVerdict = document.getElementById("cond-verdict");
+
+        const renderCond = () => {
+          for (const b of condBtns) {
+            const m = b.dataset.mode;
+            const active = m === state.condMode;
+            b.className = `btn cond-mode${active ? (m === "necessary" ? " is-amber" : " is-teal") : ""}`;
+            b.setAttribute("aria-pressed", String(active));
+          }
+          const t = state.condTrue;
+          if (condToggle) {
+            condToggle.textContent = t ? "当前：A = 真" : "当前：A = 假";
+            condToggle.className = `btn ${t ? "is-teal" : "is-amber"}`;
+            condToggle.setAttribute("aria-pressed", String(t));
+          }
+          if (!condTitle || !condDesc || !condVerdict) return;
+          if (state.condMode === "sufficient") {
+            condTitle.className = "text-teal";
+            condTitle.textContent = "充分条件：有 A 就够了（A → B）";
+            condDesc.textContent = "例：“降雨（A）”足以使“路面湿润（B）”。";
+            condVerdict.className = `feedback ${t ? "feedback-teal" : "feedback-amber"}`;
+            condVerdict.innerHTML = t
+              ? "<strong>推论：</strong>B 必然成立。但若观察到 B 成立，不能反推 A 必然为真。"
+              : "<strong>边界：</strong>A 为假时无法单凭此条推出 ¬B（可能洒水或融雪）。";
+          } else if (state.condMode === "necessary") {
+            condTitle.className = "text-amber";
+            condTitle.textContent = "必要条件：没 A 就不行（B → A）";
+            condDesc.textContent = "例：“年满 18 岁（A）”是“申领驾照（B）”的必要条件。";
+            condVerdict.className = `feedback ${t ? "feedback-teal" : "feedback-amber"}`;
+            condVerdict.innerHTML = t
+              ? "<strong>边界：</strong>仅跨过门槛，仍需其他条件；不能直接推出 B 成立。"
+              : "<strong>推论：</strong>可直接排除 B（逆否等价 ¬A → ¬B）。";
+          } else {
+            condTitle.className = "text-teal";
+            condTitle.textContent = "充要条件：互为前提与结论（A ↔ B）";
+            condDesc.textContent = "例：“等边三角形”与“三个内角均为 60°”。";
+            condVerdict.className = "feedback feedback-teal";
+            condVerdict.innerHTML = t
+              ? "<strong>双向推论：</strong>B 必然成立；反之若 B 成立，A 也必然成立。"
+              : "<strong>双向推论：</strong>B 必然不成立；反之若 B 不成立，A 也必然不成立。";
+          }
+        };
+
+        for (const b of condBtns) {
+          b.addEventListener("click", () => {
+            state.condMode = b.dataset.mode ?? "sufficient";
+            renderCond();
+          });
+        }
+        condToggle?.addEventListener("click", () => {
+          state.condTrue = !state.condTrue;
+          renderCond();
+        });
+        renderCond();
+
+        const ceBtns = [...document.querySelectorAll(".ce-btn")];
+        const ceOut = document.getElementById("ce-out");
+        for (const b of ceBtns) {
+          b.addEventListener("click", () => {
+            const key = b.dataset.ce;
+            for (const x of ceBtns) {
+              const active = x.dataset.ce === key;
+              x.className = `btn ce-btn${active ? (key === "dry-no-rain" ? " is-teal" : " is-amber") : ""}`;
+              x.setAttribute("aria-pressed", String(active));
+            }
+            if (!ceOut) return;
+            if (key === "wet-no-rain") {
+              ceOut.innerHTML =
+                '<strong class="text-amber">打穿逆命题（B → A）与否命题（¬A → ¬B）：</strong>路滑但没下雨，说明不能从“路滑”反推“下雨”，原命题仍可成立。';
+            } else if (key === "dry-no-rain") {
+              ceOut.innerHTML =
+                '<strong class="text-teal">符合原命题与逆否命题：</strong>属于 ¬B → ¬A 的支持实例，无法证伪任何命题。';
+            } else {
+              ceOut.innerHTML =
+                '<strong class="text-amber">直接证伪原命题（A → B）与逆否命题：</strong>前提成立但结论不成立，推理链条失效。';
+            }
+          });
+        }
+      };
+
+      const initModule4 = () => {
+        const boxes = [...document.querySelectorAll(".verify-box")];
+        const statusEl = document.getElementById("check-status");
+
+        const syncChecks = () => {
+          let count = 0;
+          for (const box of boxes) {
+            const idx = Number(box.dataset.idx);
+            const checked = Boolean(state.checks.at(idx));
+            box.checked = checked;
+            if (checked) count += 1;
+          }
+          if (statusEl) statusEl.textContent = `${count} / 3 已核查`;
+        };
+
+        for (const box of boxes) {
+          box.addEventListener("change", () => {
+            const idx = Number(box.dataset.idx);
+            if (Number.isInteger(idx) && idx >= 0 && idx < state.checks.length) {
+              state.checks[idx] = box.checked;
+            }
+            const count = state.checks.filter(Boolean).length;
+            if (count === 3) state.done.check = true;
+            updateDoneCount();
+            saveState();
+            syncChecks();
+          });
+        }
+
+        syncChecks();
+        return { syncChecks };
+      };
+
+      loadState();
+      initTheme();
+      initProgress();
+      initModule0();
+      const m1 = initModule1();
+      const m2 = initModule2();
+      initModule3();
+      const m4 = initModule4();
+      updateDoneCount();
+
+      document.getElementById("reset-btn")?.addEventListener("click", () => {
+        state.done = { bat: false, quiz: false, prem: false, fallacy: false, check: false };
+        state.quizAns.clear();
+        state.fallacyOpen.clear();
+        state.checks = [false, false, false];
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+
+        const batFb = document.getElementById("bat-feedback");
+        const batRev = document.getElementById("bat-reveal");
+        if (batFb) batFb.hidden = true;
+        batRev?.setAttribute("aria-expanded", "false");
+        for (const b of document.querySelectorAll(".bat-opt")) b.className = "btn bat-opt";
+
+        for (const btn of document.querySelectorAll(".prem-btn")) {
+          const target = btn.dataset.target ? document.getElementById(btn.dataset.target) : null;
+          if (target) target.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+          btn.textContent = "透视隐藏前提";
+        }
+
+        m1.renderQuiz();
+        m2.renderFallacies();
+        m4.syncChecks();
+        updateDoneCount();
+        scrollTo({ top: 0, behavior: "smooth" });
+      });
+    </script>
+  </body>
+</html>
