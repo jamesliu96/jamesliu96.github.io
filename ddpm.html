@@ -495,7 +495,6 @@
     </style>
   </head>
   <body>
-    <!-- Graceful WebGPU Unsupported Fallback -->
     <div id="fallback-banner">
       <div class="fallback-card">
         <h2>WebGPU Compute API Unavailable</h2>
@@ -513,13 +512,11 @@
     </div>
 
     <div id="app">
-      <!-- Main WebGPU Visualization Viewport -->
       <div id="canvas-container">
         <canvas id="gpu-canvas"></canvas>
 
         <div id="draw-hint">Click & drag on the canvas to paint target distribution density</div>
 
-        <!-- Top-Left Real-Time Telemetry HUD -->
         <div id="hud-top">
           <div class="hud-pill">
             <span class="label">Diffusion Time t / T</span>
@@ -543,7 +540,6 @@
           </div>
         </div>
 
-        <!-- Bottom-Left Shader & Model Architecture Telemetry -->
         <div id="hud-bottom">
           <div class="arch-card">
             <div>
@@ -574,7 +570,6 @@
         </div>
       </div>
 
-      <!-- Right Control Panel -->
       <aside id="sidebar">
         <div class="header-box">
           <div class="header-title">
@@ -586,7 +581,6 @@
           </p>
         </div>
 
-        <!-- 1. Target Distribution Selector -->
         <div class="section">
           <div class="section-title">
             <span>Target Manifold p<sub>data</sub>(x<sub>0</sub>)</span>
@@ -606,7 +600,6 @@
           </div>
         </div>
 
-        <!-- 2. Diffusion Sampling & Training Actions -->
         <div class="section">
           <div class="section-title">
             <span>Diffusion Inference &amp; Training</span>
@@ -627,7 +620,6 @@
           </div>
         </div>
 
-        <!-- 3. Hyperparameters & Physics Controls -->
         <div class="section">
           <div class="section-title">
             <span>SDE / Model Parameters</span>
@@ -673,7 +665,6 @@
           </div>
         </div>
 
-        <!-- 4. Visualization Overlays & Loss Curve -->
         <div class="section">
           <div class="section-title">
             <span>Visualization &amp; Loss Telemetry</span>
@@ -1883,7 +1874,7 @@
         // ------------------------------------------------------------------------
         function handleResize() {
           const container = document.getElementById("canvas-container");
-          const dpr = Math.min(devicePixelRatio || 1, 2);
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
           const w = Math.max(1, Math.floor(container.clientWidth * dpr));
           const h = Math.max(1, Math.floor(container.clientHeight * dpr));
           if (canvas.width !== w || canvas.height !== h) {
@@ -1892,7 +1883,7 @@
           }
           state.aspect = w / h;
         }
-        addEventListener("resize", handleResize);
+        window.addEventListener("resize", handleResize);
         handleResize();
 
         function pointerToNormalizedCoords(clientX, clientY) {
@@ -2301,7 +2292,7 @@
         requestAnimationFrame(frame);
       }
 
-      addEventListener("DOMContentLoaded", main);
+      window.addEventListener("DOMContentLoaded", main);
     </script>
   </body>
 </html>
